@@ -2,15 +2,23 @@
 UniformWarnings
 ---------------
 
-Turn compiler warnings on or off by *concept*, the same way on GCC, Clang and
-MSVC.  Each concept has an ID such as ``SHADOW_LOCAL`` or ``SIGN_COMPARE``; the
-registry (``UniformWarningsRegistry.cmake``) records, for each compiler, which
-flags or warning numbers implement it and from which compiler version.  A
-concept that only one compiler supports only affects that compiler.
+Turn compiler warnings on or off by name, the same way on GCC, Clang and MSVC.
+Every warning of the three compilers has an ID, of one of two kinds:
 
-The full list of IDs, with the flags behind each, is in the "Warning IDs" tables
-of ``README.md``, in ``cross_compiler_warning_map.csv`` (column ``cmake_id``) and
-in the registry file.
+* a *concept*, matched across the compilers, such as ``SHADOW_LOCAL`` or
+  ``SIGN_COMPARE``;
+* a *compiler warning*: each other warning, named after its flag
+  (``-Wuseless-cast`` is ``USELESS_CAST``; a GCC and a Clang flag of the same
+  name share the ID) or its MSVC number (``C4061``).
+
+The registry (``UniformWarningsRegistry.cmake``) records, for each ID and
+compiler, which flags or warning numbers implement it and from which compiler
+version.  An ID does nothing on a compiler that lacks the warning, so any ID
+can be used in a build for any compiler.
+
+The concepts, with the flags behind each, are in the "Warning IDs" tables of
+``README.md`` and in ``cross_compiler_warning_map.csv``; every ID is in
+``warning_ids.csv``.
 
 Usage
 ^^^^^
@@ -50,7 +58,8 @@ Commands
   defaults to ``PRIVATE`` (``INTERFACE`` for interface libraries).
   ``ENABLE`` turns warnings on, ``DISABLE`` turns them off, and ``AS_ERROR``
   turns them on as errors.  An ID that takes a value is written ``ID=value``,
-  e.g. ``FRAME_LARGER_THAN=4096``.
+  e.g. ``FRAME_LARGER_THAN=4096``.  Some IDs need a value; others take one
+  optionally (``FORMAT`` gives ``-Wformat``, ``FORMAT=2`` gives ``-Wformat=2``).
 
 ``uniform_warnings_options(<out-var> [ENABLE ...] [DISABLE ...] [AS_ERROR ...])``
   Stores the same options, as generator expressions, in ``<out-var>``; for
@@ -60,21 +69,24 @@ Commands
   Stores the plain flags for one compiler, without generator expressions.
   ``VERSION`` defaults to the declared or detected version, else ``LATEST``.
 
-``uniform_warnings_list(<out-var> [CATEGORY <text>] [AVAILABLE_ON <compiler>...])``
-  Stores the IDs, optionally only those whose category contains ``<text>``
-  (case-insensitive) and those available, at the declared versions, on every
-  listed compiler.
+``uniform_warnings_list(<out-var> [CONCEPTS] [CATEGORY <text>] [AVAILABLE_ON <compiler>...])``
+  Stores the IDs, concepts first.  ``CONCEPTS`` keeps only concepts (IDs you
+  define count as concepts); ``CATEGORY`` keeps those whose category contains
+  ``<text>`` (case-insensitive); ``AVAILABLE_ON`` keeps those available, at
+  the declared versions, on every listed compiler.
 
 ``uniform_warnings_describe(<id>...)``
   Prints what each ID maps to on each compiler.
 
 ``uniform_warnings_define(<id> [CATEGORY <text>] [QUALITY <text>] [DESCRIPTION <text>])`` and
-``uniform_warnings_register(<id> <GCC|CLANG|MSVC> <since-version> [LANG <C|CXX>] <flag-or-code>... [OFF <flag>...] [REQUIRES <flag>...])``
+``uniform_warnings_register(<id> <GCC|CLANG|MSVC> <since-version> [LANG <C|CXX>] <flag-or-code>... [OFF <flag>...] [ERROR <flag>...] [REQUIRES <flag>...])``
   Add your own concepts, or extra mappings for existing ones.  For GCC and
   Clang, give the flags that enable the warning (``-Wfoo``); the disable form
   ``-Wno-foo`` and the error form ``-Werror=foo`` are derived, unless ``OFF``
-  lists the disable forms (one per flag).  A flag may contain ``{VALUE}``,
-  which is filled from ``ID=value``; such a flag needs ``OFF``.  ``LANG``
+  lists the disable forms or ``ERROR`` the error forms (one per flag).  A flag
+  may contain ``{VALUE}``, which is filled from ``ID=value``; such a flag needs
+  ``OFF``.  A flag written ``-Wfoo[={VALUE}]`` takes an optional value: ``ID``
+  gives ``-Wfoo`` and ``ID=2`` gives ``-Wfoo=2``.  ``LANG``
   limits the flags to C or C++ (GCC rejects some flags in the other
   language).  ``REQUIRES`` lists flags without which the others do nothing
   (GCC ignores ``-Wformat-security`` unless ``-Wformat`` is on); they are
@@ -233,9 +245,11 @@ function(_uw_family_version family out)
   set(${out} "${version}" PARENT_SCOPE)
 endfunction()
 
+# An ID is defined when its DESCRIPTION is set (to empty, if none was given).
 function(_uw_require_id id)
-  get_property(ids GLOBAL PROPERTY UNIFORM_WARNINGS_IDS)
-  if(NOT id IN_LIST ids)
+  get_property(defined GLOBAL PROPERTY UNIFORM_WARNINGS_${id}_DESCRIPTION SET)
+  if(NOT defined)
+    get_property(ids GLOBAL PROPERTY UNIFORM_WARNINGS_IDS)
     string(REGEX MATCH "^[A-Z0-9]+" stem "${id}")
     set(similar "")
     if(stem)
@@ -251,7 +265,7 @@ function(_uw_require_id id)
       set(hint " Similar IDs: ${similar}.")
     endif()
     _uw_fail("unknown warning ID '${id}'.${hint} "
-             "See cross_compiler_warning_map.csv or uniform_warnings_list().")
+             "See warning_ids.csv or uniform_warnings_list().")
   endif()
 endfunction()
 
@@ -271,7 +285,7 @@ function(_uw_parse_request request mode out_id out_value)
     if(NOT value MATCHES "^[A-Za-z0-9_.+-]+$")
       _uw_fail("invalid value in '${request}'.")
     endif()
-  elseif(takes_value AND NOT mode STREQUAL "DISABLE")
+  elseif(takes_value STREQUAL "REQUIRED" AND NOT mode STREQUAL "DISABLE")
     _uw_fail("${id} needs a value, e.g. ${id}=4096.")
   endif()
   set(${out_id} "${id}" PARENT_SCOPE)
@@ -297,11 +311,49 @@ function(_uw_check_requests)
   endforeach()
 endfunction()
 
-# Resolves requests for one family and version into items "<lang>|<flag>|<probe>",
-# enables and errors first, then disables.  <lang> is ALL, C or CXX; <probe> is the
-# enable form, used when testing whether the compiler supports the flag.
+# The entries of one ID and family that apply at a version.  Where several entries
+# have the same flag and language, the newest wins: a flag can gain a value form
+# (-Warray-bounds=n, GCC 5) later than the flag itself (-Warray-bounds).
+function(_uw_applicable_entries out id family version)
+  get_property(entries GLOBAL PROPERTY UNIFORM_WARNINGS_${id}_${family})
+  set(chosen "")
+  set(keys "")
+  foreach(entry IN LISTS entries)
+    string(REPLACE "|" ";" parts "${entry}")
+    list(GET parts 0 since)
+    if(since VERSION_GREATER version)
+      continue()
+    endif()
+    list(GET parts 1 lang)
+    list(GET parts 2 on)
+    string(REPLACE "={VALUE}" "" base "${on}")
+    list(FIND keys "${lang}|${base}" at)
+    if(at EQUAL -1)
+      list(APPEND keys "${lang}|${base}")
+      list(APPEND chosen "${entry}")
+    else()
+      list(GET chosen ${at} previous)
+      string(REGEX REPLACE "\\|.*$" "" previous_since "${previous}")
+      if(NOT since VERSION_LESS previous_since)
+        list(REMOVE_AT chosen ${at})
+        list(INSERT chosen ${at} "${entry}")
+      endif()
+    endif()
+  endforeach()
+  set(${out} "${chosen}" PARENT_SCOPE)
+endfunction()
+
+# Resolves requests for one family and version into items "<lang>|<flag>|<probe>":
+# prerequisites first, then enables and errors, then disables.  <lang> is ALL, C or CXX;
+# <probe> is the enable form, used when testing whether the compiler supports the flag.
+#
+# An entry is "<since>|<lang>|<on>|<off>|<err>|<valued>".  <on> may hold {VALUE} (the ID
+# needs a value); <valued> is the form used instead of <on> when the request gives a
+# value and the value is optional (-Wformat={VALUE} beside -Wformat).  A prerequisite
+# has no <off>.
 function(_uw_resolve out family version)
   cmake_parse_arguments(PARSE_ARGV 3 arg "" "" "ENABLE;DISABLE;AS_ERROR")
+  set(pre_items "")
   set(on_items "")
   set(off_items "")
   set(on_keys "")
@@ -314,16 +366,17 @@ function(_uw_resolve out family version)
       else()
         set(probe_value "${value}")
       endif()
-      get_property(entries GLOBAL PROPERTY UNIFORM_WARNINGS_${id}_${family})
+      _uw_applicable_entries(entries ${id} ${family} "${version}")
       foreach(entry IN LISTS entries)
         string(REPLACE "|" ";" parts "${entry}")
-        list(GET parts 0 since)
         list(GET parts 1 lang)
         list(GET parts 2 on)
         list(GET parts 3 off)
         list(GET parts 4 err)
-        if(since VERSION_GREATER version)
-          continue()
+        list(GET parts 5 valued)
+        string(REPLACE "={VALUE}" "" key "${on}")
+        if(NOT value STREQUAL "" AND NOT valued STREQUAL "")
+          set(on "${valued}")
         endif()
         string(REPLACE "{VALUE}" "${probe_value}" probe "${on}")
         if(mode STREQUAL "DISABLE")
@@ -331,15 +384,21 @@ function(_uw_resolve out family version)
             continue()  # a prerequisite (REQUIRES): left alone when disabling
           endif()
           list(APPEND off_items "${lang}|${off}|${probe}")
-          list(APPEND off_keys "${on}|${id}")
+          list(APPEND off_keys "${key}|${id}")
         else()
           string(REPLACE "{VALUE}" "${value}" on_value "${on}")
           string(REPLACE "{VALUE}" "${value}" err_value "${err}")
-          list(APPEND on_items "${lang}|${on_value}|${probe}")
+          if(off STREQUAL "")
+            # Before the flags that need it, so that it cannot undo a level set by
+            # another ID (-Wformat after -Wformat=2 would reset the level to 1).
+            list(APPEND pre_items "${lang}|${on_value}|${probe}")
+          else()
+            list(APPEND on_items "${lang}|${on_value}|${probe}")
+          endif()
           if(mode STREQUAL "AS_ERROR" AND NOT err STREQUAL "")
             list(APPEND on_items "${lang}|${err_value}|${probe}")
           endif()
-          list(APPEND on_keys "${on}|${id}")
+          list(APPEND on_keys "${key}|${id}")
         endif()
       endforeach()
     endforeach()
@@ -379,7 +438,7 @@ function(_uw_resolve out family version)
     message(AUTHOR_WARNING "UniformWarnings: a broader enabled flag overrides a disable:\n  ${covered}")
   endif()
 
-  set(items ${on_items} ${off_items})
+  set(items ${pre_items} ${on_items} ${off_items})
   if(items)
     list(REMOVE_DUPLICATES items)
   endif()
@@ -430,8 +489,8 @@ function(uniform_warnings_define id)
   if(NOT id MATCHES "^[A-Z][A-Z0-9_]*$")
     _uw_fail("'${id}' is not a valid ID (use upper case letters, digits and underscores).")
   endif()
-  get_property(ids GLOBAL PROPERTY UNIFORM_WARNINGS_IDS)
-  if(id IN_LIST ids)
+  get_property(defined GLOBAL PROPERTY UNIFORM_WARNINGS_${id}_DESCRIPTION SET)
+  if(defined)
     _uw_fail("${id} is already defined.")
   endif()
   set_property(GLOBAL APPEND PROPERTY UNIFORM_WARNINGS_IDS "${id}")
@@ -441,7 +500,7 @@ function(uniform_warnings_define id)
 endfunction()
 
 function(uniform_warnings_register id family since)
-  cmake_parse_arguments(PARSE_ARGV 3 arg "" "LANG" "OFF;REQUIRES")
+  cmake_parse_arguments(PARSE_ARGV 3 arg "" "LANG" "OFF;ERROR;REQUIRES")
   _uw_require_id(${id})
   _uw_check_family(${family})
   _uw_normalize_version(${family} "${since}" since)
@@ -449,9 +508,11 @@ function(uniform_warnings_register id family since)
   if(NOT flags)
     _uw_fail("uniform_warnings_register(${id} ${family}): no flags or warning numbers given.")
   endif()
-  if(DEFINED arg_REQUIRES AND family STREQUAL "MSVC")
-    _uw_fail("uniform_warnings_register(${id} MSVC): REQUIRES is for GCC and Clang flags.")
-  endif()
+  foreach(keyword REQUIRES OFF ERROR)
+    if(DEFINED arg_${keyword} AND family STREQUAL "MSVC")
+      _uw_fail("uniform_warnings_register(${id} MSVC): ${keyword} is for GCC and Clang flags.")
+    endif()
+  endforeach()
   set(lang ALL)
   if(DEFINED arg_LANG)
     if(NOT arg_LANG MATCHES "^(C|CXX)$")
@@ -460,19 +521,23 @@ function(uniform_warnings_register id family since)
     set(lang "${arg_LANG}")
   endif()
   list(LENGTH flags count)
-  if(DEFINED arg_OFF)
-    list(LENGTH arg_OFF off_count)
-    if(NOT off_count EQUAL count)
-      _uw_fail("uniform_warnings_register(${id}): OFF needs one disable form per flag.")
+  foreach(keyword OFF ERROR)
+    if(DEFINED arg_${keyword})
+      list(LENGTH arg_${keyword} given)
+      if(NOT given EQUAL count)
+        string(TOLOWER "${keyword}" what)
+        string(REPLACE "off" "disable" what "${what}")
+        _uw_fail("uniform_warnings_register(${id}): ${keyword} needs one ${what} form per flag.")
+      endif()
     endif()
-  endif()
+  endforeach()
 
   # A prerequisite is an entry with no disable or error form.
   foreach(required IN LISTS arg_REQUIRES)
     if(NOT required MATCHES "^-W[A-Za-z0-9#+=,._-]+$")
       _uw_fail("uniform_warnings_register(${id} ${family}): REQUIRES '${required}' is not a -W flag.")
     endif()
-    set_property(GLOBAL APPEND PROPERTY UNIFORM_WARNINGS_${id}_${family} "${since}|${lang}|${required}||")
+    set_property(GLOBAL APPEND PROPERTY UNIFORM_WARNINGS_${id}_${family} "${since}|${lang}|${required}|||")
   endforeach()
 
   set(index 0)
@@ -482,8 +547,14 @@ function(uniform_warnings_register id family since)
       if(NOT code MATCHES "^[0-9]+$")
         _uw_fail("uniform_warnings_register(${id} MSVC): '${flag}' is not a warning number.")
       endif()
-      set(entry "${since}|ALL|/w1${code}|/wd${code}|/we${code}")
+      set(entry "${since}|ALL|/w1${code}|/wd${code}|/we${code}|")
     else()
+      # -Wfoo[={VALUE}]: the value is optional (-Wformat, or -Wformat=2 from FORMAT=2).
+      set(valued "")
+      if(flag MATCHES "^(-W[A-Za-z0-9#+=,._-]+)\\[={VALUE}\\]$")
+        set(flag "${CMAKE_MATCH_1}")
+        set(valued "${flag}={VALUE}")
+      endif()
       if(NOT flag MATCHES "^-W[A-Za-z0-9#+=,._{}-]+$")
         _uw_fail("uniform_warnings_register(${id} ${family}): '${flag}' is not a -W flag.")
       endif()
@@ -497,13 +568,24 @@ function(uniform_warnings_register id family since)
       else()
         string(REGEX REPLACE "^-W" "-Wno-" off "${flag}")
       endif()
-      string(REGEX REPLACE "^-W" "" name "${flag}")
-      if(family STREQUAL "CLANG")
-        string(REGEX REPLACE "=.*$" "" name "${name}")  # Clang's -Werror= takes a group name only
+      if(DEFINED arg_ERROR)
+        list(GET arg_ERROR ${index} err)
+        if(NOT err MATCHES "^-Werror=[A-Za-z0-9#+=,._{}-]+$")
+          _uw_fail("uniform_warnings_register(${id} ${family}): '${err}' is not a -Werror= flag.")
+        endif()
+      else()
+        string(REGEX REPLACE "^-W" "" name "${flag}")
+        if(family STREQUAL "CLANG")
+          string(REGEX REPLACE "=.*$" "" name "${name}")  # Clang's -Werror= takes a group name only
+        endif()
+        set(err "-Werror=${name}")
       endif()
-      set(entry "${since}|${lang}|${flag}|${off}|-Werror=${name}")
+      set(entry "${since}|${lang}|${flag}|${off}|${err}|${valued}")
+      get_property(takes_value GLOBAL PROPERTY UNIFORM_WARNINGS_${id}_TAKES_VALUE)
       if(flag MATCHES "{VALUE}")
-        set_property(GLOBAL PROPERTY UNIFORM_WARNINGS_${id}_TAKES_VALUE TRUE)
+        set_property(GLOBAL PROPERTY UNIFORM_WARNINGS_${id}_TAKES_VALUE REQUIRED)
+      elseif(valued AND NOT takes_value STREQUAL "REQUIRED")
+        set_property(GLOBAL PROPERTY UNIFORM_WARNINGS_${id}_TAKES_VALUE OPTIONAL)
       endif()
     endif()
     set_property(GLOBAL APPEND PROPERTY UNIFORM_WARNINGS_${id}_${family} "${entry}")
@@ -618,9 +700,16 @@ function(uniform_warnings_flags out)
 endfunction()
 
 function(uniform_warnings_list out)
-  cmake_parse_arguments(PARSE_ARGV 1 arg "" "CATEGORY" "AVAILABLE_ON")
+  cmake_parse_arguments(PARSE_ARGV 1 arg "CONCEPTS" "CATEGORY" "AVAILABLE_ON")
   if(arg_UNPARSED_ARGUMENTS)
     _uw_fail("uniform_warnings_list: unexpected arguments '${arg_UNPARSED_ARGUMENTS}'.")
+  endif()
+  if(arg_CONCEPTS)
+    # Everything but the registry's single compiler warnings: IDs you define are concepts.
+    get_property(singles GLOBAL PROPERTY UNIFORM_WARNINGS_COMPILER_WARNING_IDS)
+    foreach(id IN LISTS singles)
+      set(_uw_single_${id} TRUE)
+    endforeach()
   endif()
   foreach(family IN LISTS arg_AVAILABLE_ON)
     _uw_check_family(${family})
@@ -633,6 +722,9 @@ function(uniform_warnings_list out)
   get_property(ids GLOBAL PROPERTY UNIFORM_WARNINGS_IDS)
   set(result "")
   foreach(id IN LISTS ids)
+    if(_uw_single_${id})
+      continue()
+    endif()
     if(NOT wanted STREQUAL "")
       get_property(category GLOBAL PROPERTY UNIFORM_WARNINGS_${id}_CATEGORY)
       string(TOLOWER "${category}" category)
@@ -684,6 +776,7 @@ function(uniform_warnings_describe)
         string(APPEND text "\n  ${family}: no equivalent")
         continue()
       endif()
+      _uw_applicable_entries(applicable ${id} ${family} "${version}")
       set(used "")
       set(later "")
       foreach(entry IN LISTS entries)
@@ -692,7 +785,12 @@ function(uniform_warnings_describe)
         list(GET parts 1 lang)
         list(GET parts 2 on)
         list(GET parts 3 off)
+        list(GET parts 5 valued)
         set(shown "${on}")
+        if(NOT valued STREQUAL "")
+          string(APPEND shown "[={VALUE}]")
+        endif()
+        string(REPLACE "{VALUE}" "<value>" shown "${shown}")
         if(NOT lang STREQUAL "ALL")
           string(APPEND shown " (${lang} only)")
         endif()
@@ -701,7 +799,7 @@ function(uniform_warnings_describe)
         endif()
         if(since VERSION_GREATER version)
           list(APPEND later "${shown} from ${since}")
-        else()
+        elseif(entry IN_LIST applicable)
           list(APPEND used "${shown}")
         endif()
       endforeach()

@@ -183,7 +183,8 @@ def gcc_has(flag, docs):
         return flag in docs or (flag + "=") in docs
     base, arg = flag.split("=", 1)
     if arg in PLACEHOLDER_ARGS or arg.startswith("["):
-        return base in docs or (base + "=") in docs  # -Wframe-larger-than=byte-size
+        # Only a manual that shows the "=": -Warray-bounds is older than -Warray-bounds=n.
+        return (base + "=") in docs
     if arg.isdigit():
         return (base + "=") in docs  # -Wformat=2: the flag takes a numeric level
     return False  # keyword forms (-Wshadow=local, -Wsuggest-attribute=cold) must be listed as such

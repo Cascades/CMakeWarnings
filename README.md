@@ -19,15 +19,18 @@ Each compiler gets its own spelling:
 | `DISABLE UNUSED_PARAMETER` | `-Wno-unused-parameter` | `-Wno-unused-parameter` | `/wd4100` |
 | `AS_ERROR MISSING_RETURN` | `-Wreturn-type -Werror=return-type` | `-Wreturn-type -Werror=return-type` | `/w14715 /we4715 /w14716 /we4716` |
 
-- **166 warnings** in 23 categories, matched across the three compilers from their
-  documentation. See the [table of warning IDs](#warning-ids).
+- **Every warning has an ID**, 2,272 in all. 166 are *concepts* matched across the three
+  compilers from their documentation, like the four above. Every other GCC, Clang and
+  MSVC warning has an ID of its own, named after its flag or number: `USELESS_CAST` is
+  GCC's `-Wuseless-cast`, `C4061` is MSVC's C4061. See [Warning IDs](#warning-ids).
+- **Gaps are skipped:** an ID does nothing on a compiler that lacks the warning, so one
+  list of IDs works for every compiler. `C4061` is simply ignored by GCC.
 - **Version-aware:** you declare your compiler versions once, like a CMake policy
   version. Upgrading a compiler doesn't change your warnings until you raise the version.
-- **Gaps are skipped:** an ID that a compiler has no warning for does nothing on that
-  compiler.
-- **Tested on real compilers:** every ID was compiled on GCC 13.3 and 14.2, Clang 18.1
-  and 20.1, and MSVC 19.52. Each was checked to warn when enabled, stop when disabled,
-  and fail the build as an error.
+- **Tested on real compilers:** every concept was compiled on GCC 13.3 and 14.2, Clang
+  18.1 and 20.1, and MSVC 19.52. Each was checked to warn when enabled, stop when
+  disabled, and fail the build as an error. Every GCC and Clang flag behind the other IDs
+  was checked to be accepted by those compilers.
 - **Plain CMake:** two files, CMake 3.15 or newer, nothing else.
 
 ## Contents
@@ -60,8 +63,8 @@ Or let CMake fetch it:
 ```cmake
 include(FetchContent)
 FetchContent_Declare(UniformWarnings
-  GIT_REPOSITORY <URL of this repository>
-  GIT_TAG        master)  # or a tag or commit, to pin a version
+  GIT_REPOSITORY https://github.com/Cascades/CMakeWarnings.git
+  GIT_TAG        main)  # or a tag or commit, to pin a version
 FetchContent_MakeAvailable(UniformWarnings)
 list(APPEND CMAKE_MODULE_PATH "${uniformwarnings_SOURCE_DIR}/cmake")
 include(UniformWarnings)
@@ -108,7 +111,8 @@ and with MSVC:
 /w14456 /w14018 /w14389 /w14388 /w15262 /w14715 /we4715 /w14716 /we4716 /w14172 /we4172 /wd4100
 ```
 
-To choose IDs, browse the [Warning IDs](#warning-ids) tables below.
+To choose IDs, browse the [Warning IDs](#warning-ids) tables of concepts below, or
+`warning_ids.csv` for every ID.
 
 ## Examples
 
@@ -139,6 +143,16 @@ target_link_libraries(myapp PRIVATE project_warnings)
 On an interface library the options are `INTERFACE`, so they reach every target that
 links it. Link it `PRIVATE` so they don't spread to your users.
 
+### A warning only one compiler has
+
+```cmake
+target_uniform_warnings(mylib ENABLE USELESS_CAST COMMA C4061)
+```
+
+GCC gets `-Wuseless-cast`, Clang gets `-Wcomma`, and MSVC gets `/w14061`. Each compiler
+ignores the IDs it has no warning for, so the same line works in every build, on Linux
+or Windows.
+
 ### Warnings as errors only when asked
 
 ```cmake
@@ -156,12 +170,14 @@ A CI build then configures with `-DMYPROJECT_WARNINGS_AS_ERRORS=ON`.
 ### A whole category
 
 ```cmake
-uniform_warnings_list(conversion_ids CATEGORY conversion)
+uniform_warnings_list(conversion_ids CONCEPTS CATEGORY conversion)
 target_uniform_warnings(mylib ENABLE ${conversion_ids})
 ```
 
-`CATEGORY` matches part of a category name, ignoring case. The categories are the
-headings of the [Warning IDs](#warning-ids) tables.
+`CATEGORY` matches part of a category name, ignoring case. `CONCEPTS` keeps the 13
+conversion concepts; without it you get all 117 conversion IDs, every compiler's own
+conversion warnings included. The categories of the concepts are the headings of the
+[Warning IDs](#warning-ids) tables; `warning_ids.csv` has the category of every ID.
 
 ### Only what every compiler supports
 
@@ -169,17 +185,22 @@ headings of the [Warning IDs](#warning-ids) tables.
 uniform_warnings_list(conversion_ids CATEGORY conversion AVAILABLE_ON GCC CLANG MSVC)
 ```
 
-At GCC 13, Clang 17 and MSVC 19.40 this keeps 11 of the 13 conversion IDs. Over all
+At GCC 13, Clang 17 and MSVC 19.40 this keeps 11 of the 13 conversion concepts. Over all
 categories, 96 IDs are available on all three at those versions, and 103 at the newest
-versions surveyed.
+versions surveyed. All of them are concepts.
 
 ### Warnings that take a value
 
 ```cmake
-target_uniform_warnings(mylib ENABLE FRAME_LARGER_THAN=8192)
+target_uniform_warnings(mylib ENABLE FRAME_LARGER_THAN=8192 FORMAT=2 IMPLICIT_FALLTHROUGH=3)
 ```
 
-GCC and Clang get `-Wframe-larger-than=8192`. MSVC has no equivalent, so it gets nothing.
+Some IDs need a value: GCC and Clang get `-Wframe-larger-than=8192`, and MSVC, which has
+no equivalent, gets nothing. Others take a value optionally: `FORMAT` gives `-Wformat`,
+`FORMAT=2` gives `-Wformat=2`. A compiler whose flag takes no value gets the plain flag:
+`IMPLICIT_FALLTHROUGH=3` gives GCC `-Wimplicit-fallthrough=3`, Clang
+`-Wimplicit-fallthrough` and MSVC `/w15262`. The tables mark these IDs "value" or
+"optional value".
 
 ### See what an ID maps to
 
@@ -219,9 +240,11 @@ uniform_warnings_register(DUPLICATED_CONDITION GCC 6 "-Wduplicated-cond")
 target_uniform_warnings(mylib ENABLE DUPLICATED_CONDITION)
 ```
 
-`uniform_warnings_register` can also add mappings to existing IDs. For GCC and Clang,
-give the flag that enables the warning; the `-Wno-` and `-Werror=` forms are derived.
-For MSVC, give warning numbers.
+Every warning the compilers document already has an ID, so define your own for a group
+your project names, or for a warning newer than the registry. `uniform_warnings_register`
+can also add mappings to existing IDs. For GCC and Clang, give the flag that enables the
+warning; the `-Wno-` and `-Werror=` forms are derived. Write `-Wfoo[={VALUE}]` for a flag
+that takes an optional value. For MSVC, give warning numbers.
 
 ## Command reference
 
@@ -231,10 +254,10 @@ For MSVC, give warning numbers.
 | `target_uniform_warnings(tgt [PUBLIC\|PRIVATE\|INTERFACE] [ENABLE id..] [DISABLE id..] [AS_ERROR id..])` | Add the options to a target. The scope defaults to `PRIVATE`, or `INTERFACE` for interface libraries. An ID that takes a value is written `ID=value`. |
 | `uniform_warnings_options(var [ENABLE ..] [DISABLE ..] [AS_ERROR ..])` | Put the options, as generator expressions, in `var`, for `add_compile_options(${var})` and similar. |
 | `uniform_warnings_flags(var COMPILER GCC\|CLANG\|MSVC [VERSION v] [LANGUAGE C\|CXX] ...)` | Put one compiler's plain flags in `var`, with no generator expressions. |
-| `uniform_warnings_list(var [CATEGORY text] [AVAILABLE_ON compilers..])` | Put the matching IDs in `var`. |
+| `uniform_warnings_list(var [CONCEPTS] [CATEGORY text] [AVAILABLE_ON compilers..])` | Put the matching IDs in `var`, concepts first. `CONCEPTS` keeps only concepts (and IDs you define). |
 | `uniform_warnings_describe(id..)` | Print each ID's mapping for every compiler. |
 | `uniform_warnings_define(id [CATEGORY text] [QUALITY text] [DESCRIPTION text])` | Define a new ID. |
-| `uniform_warnings_register(id GCC\|CLANG\|MSVC since [LANG C\|CXX] flags.. [OFF flags..] [REQUIRES flags..])` | Map an ID to flags or warning numbers from a compiler version on. `LANG` limits the flags to one language. `OFF` gives the disable forms when `-Wno-...` is wrong. `REQUIRES` names flags without which the others do nothing; they are added when enabling, not when disabling. |
+| `uniform_warnings_register(id GCC\|CLANG\|MSVC since [LANG C\|CXX] flags.. [OFF flags..] [ERROR flags..] [REQUIRES flags..])` | Map an ID to flags or warning numbers from a compiler version on. A flag may hold `{VALUE}` (a value is needed) or end in `[={VALUE}]` (a value is optional). `LANG` limits the flags to one language. `OFF` and `ERROR` give the disable and error forms when `-Wno-...` or `-Werror=...` is wrong. `REQUIRES` names flags without which the others do nothing; they are added when enabling, not when disabling. |
 
 | Variable | Purpose |
 |---|---|
@@ -243,13 +266,36 @@ For MSVC, give warning numbers.
 
 ## Warning IDs
 
-The IDs by category, with what each compiler gets for them. How to read the tables:
+There are two kinds of ID:
+
+- **Concepts** (166): one kind of problem, matched across the compilers. A concept maps
+  each compiler to the flags or warning numbers that catch that problem, which may have
+  different names; `SHADOW_LOCAL` is GCC's `-Wshadow=local`, Clang's `-Wshadow` and MSVC's
+  C4456. They are listed in the tables below.
+- **Compiler warnings** (2,106): every other warning, one ID each, named after it:
+  - **GCC and Clang flags:** the flag without `-W`, in capitals, with `++` written `XX`,
+    `#` written `HASH_` and other punctuation `_`. `-Wuseless-cast` is `USELESS_CAST`,
+    `-Wc++20-compat` is `CXX20_COMPAT`, `-W#warnings` is `HASH_WARNINGS`. A GCC flag and a
+    Clang flag of the same name share one ID (106 do).
+  - **MSVC warnings:** the number, such as `C4061`.
+  - **Flags named like a concept** are part of that concept, except two that mean something
+    else on their compiler. Those IDs start with the compiler's name:
+    `GCC_IGNORED_ATTRIBUTES` (`-Wignored-attributes`) and `CLANG_DYNAMIC_EXCEPTION_SPEC`
+    (`-Wdynamic-exception-spec`).
+
+`warning_ids.csv` lists every ID, with its kind, category and description, and what each
+compiler gets for it. `uniform_warnings_describe(ID)` prints the same for one ID.
+
+The concepts by category, with what each compiler gets for them. How to read the tables:
 
 - **`-Wshadow=local` 7+:** used from GCC 7 on (or that Clang or MSVC version, in those
   columns). No version means every version surveyed: back to GCC 4.8, Clang 4 and
   Visual Studio 2002.
 - **C, C++:** GCC accepts the flag in that language only, so it is only passed there.
 - **adds `-Wformat`:** a flag the others need. It is added when the ID is enabled.
+- **`-Warray-bounds[=N]` 5+:** the flag takes a value from that version: `ARRAY_BOUNDS=2`
+  gives `-Warray-bounds=2`. "(optional value)" after the description means the ID can be
+  used with or without one; "(value)" means it needs one.
 - **C4456:** an MSVC warning number. The module passes `/w14456` to enable it,
   `/wd4456` to disable it, and `/we4456` to make it an error.
 - **—:** no equivalent, so the ID does nothing on that compiler.
@@ -259,7 +305,7 @@ Mappings at or below GCC 14, Clang 20 and MSVC 19.52 were tested; later ones com
 the documentation only. How closely the compilers match, and notes on the differences,
 are in `cross_compiler_warning_map.csv`.
 
-<!-- BEGIN warning table (generated by tools/readme_table.py) -->
+<!-- BEGIN warning table (generated by tools/generate_docs.py) -->
 
 | Category | IDs |
 |---|---|
@@ -291,7 +337,7 @@ are in `cross_compiler_warning_map.csv`.
 
 | ID | Warns about | GCC | Clang | MSVC |
 |---|---|---|---|---|
-| `INT_NARROWING` | Implicit integer conversion to a narrower type may lose data | `-Wconversion` | `-Wimplicit-int-conversion` 8+<br>`-Wshorten-64-to-32` | `C4242`, `C4244`, `C4254` ‡ |
+| `INT_NARROWING` | Implicit integer conversion to a narrower type may lose data | `-Wconversion` | `-Wshorten-64-to-32`<br>`-Wimplicit-int-conversion` 8+ | `C4242`, `C4244`, `C4254` ‡ |
 | `SHORTEN_64_TO_32` | Conversion from size_t / 64-bit integer to a 32-bit type | `-Wconversion` | `-Wshorten-64-to-32` | `C4267` ‡ |
 | `FLOAT_CONVERSION` | Floating-point to integer, or double to float, conversion | `-Wfloat-conversion` 4.9+ | `-Wfloat-conversion`<br>`-Wimplicit-float-conversion` 8+ | `C4244`, `C4305` ‡ |
 | `INT_TO_FLOAT_CONVERSION` | Integer to floating-point conversion that may lose precision | `-Wconversion` | `-Wimplicit-int-float-conversion` 10+ | `C5219` 19.27+ |
@@ -310,7 +356,7 @@ are in `cross_compiler_warning_map.csv`.
 | ID | Warns about | GCC | Clang | MSVC |
 |---|---|---|---|---|
 | `SIGN_COMPARE` | Comparison between signed and unsigned integers | `-Wsign-compare` | `-Wsign-compare` | `C4018`, `C4389`<br>`C4388` 18.00+ |
-| `TYPE_LIMITS` | Comparison always true/false because of the type's range (e.g. unsigned >= 0) | `-Wtype-limits` | `-Wtype-limits` 9+<br>`-Wtautological-constant-out-of-range-compare` | `C4296` |
+| `TYPE_LIMITS` | Comparison always true/false because of the type's range (e.g. unsigned >= 0) | `-Wtype-limits` | `-Wtautological-constant-out-of-range-compare`<br>`-Wtype-limits` 9+ | `C4296` |
 | `BOOL_COMPARE` | Boolean compared with an integer constant other than 0/1 | `-Wbool-compare` 5+ | `-Wtautological-constant-out-of-range-compare` | `C4806` |
 | `ENUM_COMPARE` | Operands of different enumeration types in a comparison or arithmetic | `-Wenum-compare` | `-Wenum-compare`<br>`-Wenum-enum-conversion` 10+ | `C5054` 19.22+<br>`C5287` 19.44+ |
 | `STRING_LITERAL_COMPARE` | Comparison with a string literal (compares addresses) | `-Waddress` | `-Wstring-compare` | `C4130` |
@@ -320,11 +366,11 @@ are in `cross_compiler_warning_map.csv`.
 | ID | Warns about | GCC | Clang | MSVC |
 |---|---|---|---|---|
 | `UNUSED_VARIABLE` | Unused local variable | `-Wunused-variable` | `-Wunused-variable` | `C4101`, `C4189` |
-| `UNUSED_BUT_SET_VARIABLE` | Variable assigned but never read | `-Wunused-but-set-variable` | `-Wunused-but-set-variable` 13+ | — |
+| `UNUSED_BUT_SET_VARIABLE` | Variable assigned but never read (optional value: `UNUSED_BUT_SET_VARIABLE=N`) | `-Wunused-but-set-variable`<br>`-Wunused-but-set-variable[=N]` 16+ | `-Wunused-but-set-variable` 13+ | — |
 | `UNUSED_PARAMETER` | Unused function parameter | `-Wunused-parameter` | `-Wunused-parameter` | `C4100` |
 | `UNUSED_FUNCTION` | Unused function with internal linkage | `-Wunused-function` | `-Wunused-function` | `C4505`<br>`C5245` 19.30+ |
 | `UNUSED_LABEL` | Unused label | `-Wunused-label` | `-Wunused-label` | `C4102` |
-| `UNUSED_CONST_VARIABLE` | Unused const variable | `-Wunused-const-variable` 6+ | `-Wunused-const-variable` | `C5264` 19.34+ |
+| `UNUSED_CONST_VARIABLE` | Unused const variable (optional value: `UNUSED_CONST_VARIABLE=N`) | `-Wunused-const-variable[=N]` 6+ | `-Wunused-const-variable` | `C5264` 19.34+ |
 | `UNUSED_VALUE` | Expression result unused / statement has no effect | `-Wunused-value` | `-Wunused-value` | `C4552`, `C4553`, `C4555` |
 | `UNUSED_RESULT` | Return value of a [[nodiscard]] / warn_unused_result function discarded | `-Wunused-result` | `-Wunused-result` | `C4858`<br>`C4834` 19.11+ |
 | `UNREACHABLE_CODE` | Unreachable code | — | `-Wunreachable-code` | `C4702` |
@@ -352,7 +398,7 @@ are in `cross_compiler_warning_map.csv`.
 | `SHADOW_PARAMETER` | Local declaration hides a function parameter | `-Wshadow=local` 7+ | `-Wshadow` | `C4457` 19.00+ |
 | `SHADOW_MEMBER` | Local variable or parameter hides a class member | `-Wshadow` | `-Wshadow`, `-Wshadow-field-in-constructor` | `C4458` 19.00+ |
 | `SHADOW_GLOBAL` | Declaration hides a global | `-Wshadow` | `-Wshadow` | `C4459` 19.00+ |
-| `OVERLOADED_VIRTUAL` | Derived-class function hides a base virtual function (overloaded virtual) | `-Woverloaded-virtual` C++ | `-Woverloaded-virtual` | `C4263`, `C4264`, `C4266` |
+| `OVERLOADED_VIRTUAL` | Derived-class function hides a base virtual function (overloaded virtual) (optional value: `OVERLOADED_VIRTUAL=N`) | `-Woverloaded-virtual` C++<br>`-Woverloaded-virtual[=N]` C++ 13+ | `-Woverloaded-virtual` | `C4263`, `C4264`, `C4266` |
 
 ### Control Flow & Switch
 
@@ -362,7 +408,7 @@ are in `cross_compiler_warning_map.csv`.
 | `SWITCH_ENUM_EXHAUSTIVE` | Enumerator not handled explicitly in a switch, even with a default label | `-Wswitch-enum` | `-Wswitch-enum` | `C4061` |
 | `SWITCH_CASE_NOT_IN_ENUM` | Case value not in the enumeration | `-Wswitch` | `-Wswitch` | `C4063` |
 | `SWITCH_NO_DEFAULT` | switch statement has no default label | `-Wswitch-default` | `-Wswitch-default` 18+ | — |
-| `IMPLICIT_FALLTHROUGH` | Implicit fall-through between switch cases | `-Wimplicit-fallthrough` 7+ | `-Wimplicit-fallthrough` | `C5262` 19.34+ |
+| `IMPLICIT_FALLTHROUGH` | Implicit fall-through between switch cases (optional value: `IMPLICIT_FALLTHROUGH=N`) | `-Wimplicit-fallthrough[=N]` 7+ | `-Wimplicit-fallthrough` | `C5262` 19.34+ |
 | `MISSING_RETURN` | Not all control paths return a value | `-Wreturn-type` | `-Wreturn-type` | `C4715`, `C4716` |
 | `RETURN_MISMATCH` | void function returns a value, or non-void return has no value (C) | `-Wreturn-mismatch` C 14+ | `-Wreturn-mismatch` 19+ | `C4098` |
 | `EMPTY_BODY` | Empty body in if/else/loop (stray semicolon) | `-Wempty-body` | `-Wempty-body` | `C4390` ‡ |
@@ -394,15 +440,15 @@ are in `cross_compiler_warning_map.csv`.
 | `FORMAT_INVALID_SPECIFIER` | Invalid conversion specifier or length modifier | `-Wformat` | `-Wformat-invalid-specifier` | `C4475`, `C4476` 19.00+ |
 | `FORMAT_NONLITERAL` | Format string is not a string literal | `-Wformat-nonliteral`<br>adds `-Wformat` | `-Wformat-nonliteral` | `C4774` 19.00+ |
 | `FORMAT_SECURITY` | Non-literal format string with no arguments (format security) | `-Wformat-security`<br>adds `-Wformat` | `-Wformat-security` | `C4774` 19.00+ |
-| `FORMAT_OVERFLOW` | sprintf/snprintf output may overflow or be truncated | `-Wformat-overflow`, `-Wformat-truncation` 7+ | `-Wformat-overflow`, `-Wformat-truncation` 18+ | — |
+| `FORMAT_OVERFLOW` | sprintf/snprintf output may overflow or be truncated (optional value: `FORMAT_OVERFLOW=N`) | `-Wformat-overflow[=N]`, `-Wformat-truncation` 7+ | `-Wformat-overflow`, `-Wformat-truncation` 18+ | — |
 | `FORMAT_SIGNEDNESS` | Signedness mismatch between format and argument | `-Wformat-signedness` 5+<br>adds `-Wformat` ‡ | `-Wformat-signedness` 19+ ‡ | — |
 
 ### Memory, Pointers & Bounds
 
 | ID | Warns about | GCC | Clang | MSVC |
 |---|---|---|---|---|
-| `STRINGOP_OVERFLOW` | Buffer overrun found at compile time in memory/string functions | `-Wstringop-overflow` 7+ | `-Wfortify-source` 9+ | `C4789` 14.00+ |
-| `ARRAY_BOUNDS` | Array subscript out of bounds | `-Warray-bounds` | `-Warray-bounds` | — |
+| `STRINGOP_OVERFLOW` | Buffer overrun found at compile time in memory/string functions (optional value: `STRINGOP_OVERFLOW=N`) | `-Wstringop-overflow[=N]` 7+ | `-Wfortify-source` 9+ | `C4789` 14.00+ |
+| `ARRAY_BOUNDS` | Array subscript out of bounds (optional value: `ARRAY_BOUNDS=N`) | `-Warray-bounds`<br>`-Warray-bounds[=N]` 5+ | `-Warray-bounds` | — |
 | `ADDRESS_OF_PACKED_MEMBER` | Address of a packed member may be unaligned | `-Waddress-of-packed-member` 9+ | `-Waddress-of-packed-member` | `C4366` 14.00+ |
 | `DELETE_INCOMPLETE` | delete of a pointer to an incomplete type | `-Wdelete-incomplete` C++ 4.9+ | `-Wdelete-incomplete` | `C4150` |
 | `SIZEOF_POINTER_MEMACCESS` | sizeof(pointer) used as the size in memcpy/memset | `-Wsizeof-pointer-memaccess` | `-Wsizeof-pointer-memaccess` | — |
@@ -432,7 +478,7 @@ are in `cross_compiler_warning_map.csv`.
 | `DELETE_NON_VIRTUAL_DTOR` | delete through a base pointer whose destructor is non-virtual | `-Wdelete-non-virtual-dtor` C++ | `-Wdelete-non-abstract-non-virtual-dtor`, `-Wdelete-abstract-non-virtual-dtor` 8+ | `C5205` 19.25+ |
 | `DEPRECATED_COPY` | Implicit copy operations deprecated by a user-declared copy operation or destructor (rule of three) | `-Wdeprecated-copy` C++ 9+<br>`-Wdeprecated-copy-dtor` C++ 13+ | `-Wdeprecated-copy` 10+<br>`-Wdeprecated-copy-with-dtor` 13+ | `C5267` 19.37+ |
 | `DEFAULTED_FUNCTION_DELETED` | Special member function deleted implicitly | `-Wdefaulted-function-deleted` C++ 15+ | `-Wdefaulted-function-deleted` 8+ | `C4623`, `C4625`, `C4626`<br>`C5024`, `C5025`, `C5026`, `C5027` 19.00+ |
-| `MISSING_OVERRIDE` | Missing 'override' on an overriding function | `-Wsuggest-override` C++ 5+ | `-Wsuggest-override` 11+<br>`-Winconsistent-missing-override` | — |
+| `MISSING_OVERRIDE` | Missing 'override' on an overriding function | `-Wsuggest-override` C++ 5+ | `-Winconsistent-missing-override`<br>`-Wsuggest-override` 11+ | — |
 | `INACCESSIBLE_BASE` | Base class inaccessible because of ambiguity | `-Winaccessible-base` C++ 10+ | `-Winaccessible-base` | `C4584` |
 | `MISMATCHED_TAGS` | class/struct keyword differs between declarations | `-Wmismatched-tags` C++ 10+ | `-Wmismatched-tags` | `C4099` |
 | `NON_POD_VARARGS` | Non-trivial object passed to a variadic function | `-Wconditionally-supported` C++ 4.9+ | `-Wnon-pod-varargs` | `C4840` 19.10+ |
@@ -463,7 +509,7 @@ are in `cross_compiler_warning_map.csv`.
 | `INTEGER_OVERFLOW` | Signed integer overflow in a constant expression | `-Woverflow` | `-Winteger-overflow` | `C4307` |
 | `SHIFT_COUNT_OVERFLOW` | Shift count negative, or not less than the type width | `-Wshift-count-overflow`, `-Wshift-count-negative` 5+ | `-Wshift-count-overflow`, `-Wshift-count-negative` | `C4293`<br>`C4333` 14.00+ |
 | `SHIFT_NEGATIVE_VALUE` | Left shift of a negative value | `-Wshift-negative-value` 6+ | `-Wshift-negative-value` | — |
-| `SHIFT_OVERFLOW` | Left shift overflows | `-Wshift-overflow` 6+ | `-Wshift-overflow` | — |
+| `SHIFT_OVERFLOW` | Left shift overflows (optional value: `SHIFT_OVERFLOW=N`) | `-Wshift-overflow[=N]` 6+ | `-Wshift-overflow` | — |
 | `DIVISION_BY_ZERO` | Integer division or modulo by zero | `-Wdiv-by-zero` | `-Wdivision-by-zero` | `C4723`, `C4724` |
 | `FLOAT_EQUAL` | Floating-point equality comparison | `-Wfloat-equal` | `-Wfloat-equal` | — |
 | `DOUBLE_PROMOTION` | float implicitly promoted to double | `-Wdouble-promotion` | `-Wdouble-promotion` | — |
@@ -487,7 +533,7 @@ are in `cross_compiler_warning_map.csv`.
 | `EMBEDDED_DIRECTIVE` | Preprocessor directive inside macro arguments | — | `-Wembedded-directive` | `C5101` 19.15+ |
 | `INVALID_PP_TOKEN` | Missing terminating quote character | — | `-Winvalid-pp-token` | `C5107` 19.15+ ‡ |
 | `UNKNOWN_ESCAPE_SEQUENCE` | Unknown character escape sequence | — | `-Wunknown-escape-sequence` | `C4129` |
-| `INVALID_SOURCE_ENCODING` | Invalid UTF-8, or source characters that cannot be represented | `-Winvalid-utf8` 13+ | `-Winvalid-utf8` 15+<br>`-Winvalid-source-encoding` | `C4828` 19.00+<br>`C5297` 19.46+ |
+| `INVALID_SOURCE_ENCODING` | Invalid UTF-8, or source characters that cannot be represented | `-Winvalid-utf8` 13+ | `-Winvalid-source-encoding`<br>`-Winvalid-utf8` 15+ | `C4828` 19.00+<br>`C5297` 19.46+ |
 | `BIDI_CHARS` | Misleading or unterminated Unicode bidirectional control characters | `-Wbidi-chars=unpaired` 12+ | — | `C5255` 19.32+ |
 | `DATE_TIME` | Use of __DATE__ / __TIME__ (non-reproducible builds) | `-Wdate-time` 4.9+ | `-Wdate-time` | — |
 
@@ -549,7 +595,7 @@ are in `cross_compiler_warning_map.csv`.
 
 | ID | Warns about | GCC | Clang | MSVC |
 |---|---|---|---|---|
-| `INLINE_FAILED` | inline / __forceinline function not inlined | `-Winline` | — | `C4710`, `C4714` |
+| `INLINE_FAILED` | inline / __forceinline function not inlined | `-Winline` | — | `C4714`, `C4710` |
 
 ### Templates & Concepts
 
@@ -590,15 +636,19 @@ the declared version. That matters when you build with warnings as errors.
   `flag_history.csv`. Manuals can lag behind the compiler, so these versions err late.
   A flag already in the oldest manual surveyed is registered at that release.
 - **Checked against real compilers:** GCC 13.3 and 14.2 and Clang 18.1 and 20.1 accept
-  every flag registered at or below their version. Both Clangs reject every flag
-  registered for a later version. Both GCCs reject all but one: `-Wdeprecated-copy-dtor`
-  is first documented in GCC 16 but accepted by GCC 13, so it is registered from 13.
+  every flag registered at or below their version, for every ID. Seven flags they
+  accepted before the first manual documenting them are registered from the oldest
+  version tested instead: `-Wdeprecated-copy-dtor`, for example, is first documented in
+  GCC 16 but accepted by GCC 13, so it is registered from 13. Every other flag registered
+  for a later version is rejected by them.
 - **MSVC start versions** come from Microsoft's "warnings by compiler version" page.
   Codes that page doesn't list are older and registered at 13.00. cl.exe silently
   accepts warning numbers it doesn't know.
 - **Language restrictions:** GCC rejects some flags in the other language, for example
   `-Wstrict-prototypes` and `-Wreturn-mismatch` in C++. Those flags are limited to C or
   C++, per release: `-Wenum-conversion` applies to C from GCC 10 and to C++ from GCC 11.
+  The restrictions come from the manuals, plus four C++ flags whose manual entry doesn't
+  say so (`-Wcast-user-defined`, for one), found by the check above.
 
 ## What gets emitted
 
@@ -607,10 +657,14 @@ the declared version. That matters when you build with warnings as errors.
 - **MSVC:** `/w1NNNN` to enable (the warning shows from `/W1` up, with exceptions in C:
   see [Limitations](#limitations)), `/wdNNNN` to disable, and `/w1NNNN /weNNNN` for
   `AS_ERROR`.
+- **Values:** `ID=value` fills the value in: `-Wframe-larger-than=8192`, `-Wformat=2`, and
+  for `AS_ERROR FORMAT=2`, `-Wformat=2 -Werror=format`.
 - **Prerequisites:** GCC ignores some format sub-options unless `-Wformat` is on, so
   enabling `FORMAT_SECURITY`, `FORMAT_NONLITERAL`, `FORMAT_TOO_MANY_ARGS` or
   `FORMAT_SIGNEDNESS` on GCC also emits `-Wformat` (`-Wformat -Wformat-security`).
   Likewise `-Winit-self` needs `-Wuninitialized`, so `INIT_SELF` emits both on GCC.
+  Prerequisites come first, so they cannot undo a level another ID sets:
+  `ENABLE FORMAT=2 FORMAT_SECURITY` gives `-Wformat -Wformat=2 -Wformat-security`.
   Disabling them leaves the prerequisite alone.
 - **Scoping:** each option is wrapped in `$<COMPILE_LANG_AND_ID:...>`, so it only
   reaches its own compiler and language. Only C and C++ are handled.
@@ -665,12 +719,23 @@ the declared version. That matters when you build with warnings as errors.
     clang-cl). Elsewhere an invalid paste is always an error.
 - **`-Wformat` side effect:** because of the prerequisite above, enabling one of those
   format IDs on GCC also turns on `-Wformat`'s own checks. It also resets a `-Wformat=2`
-  set earlier on the command line to level 1 (checked with GCC 13 and 14). Add
-  `-Wformat=2` after `target_uniform_warnings()`, or enable the IDs it stands for
-  instead.
+  set earlier on the command line, outside this module, to level 1 (checked with GCC 13
+  and 14). Use `FORMAT=2` instead, or add `-Wformat=2` after `target_uniform_warnings()`.
 - **`-Wshadow` from elsewhere:** the broader-flag warning only sees flags from this
   module. If `-Wshadow` comes from your own flags, disabling `SHADOW_LOCAL` silently has
   no effect on GCC.
+- **Compiler-warning IDs are checked less than concepts:** their GCC and Clang flags were
+  compiled on the tested compilers (enabled, disabled and as an error, in C and C++), but
+  only concepts have test cases showing that they catch what they describe. cl.exe accepts
+  any warning number, so the MSVC IDs rest on Microsoft's documentation alone. Value forms
+  newer than the tested compilers, such as GCC 16's `-Wunused-but-set-variable=n`, come
+  from the manuals.
+- **Warnings left out:** Objective-C warnings; Clang's `-Weverything`, which has no
+  `-Werror=` form, and the flags Clang accepts but ignores for GCC compatibility; and GCC's
+  `-Wpedantic-ms-format`, which only GCC for MinGW targets accepts.
+- **Options the module doesn't add:** a few flags do nothing without another option, and
+  their descriptions say so. GCC's `STRICT_FLEX_ARRAYS` needs `-fstrict-flex-arrays`;
+  without it GCC prints a warning about the flag itself.
 - **Match quality:** many matches are close rather than exact. The map's
   `match_quality` and `notes` columns explain the differences. One GCC flag can cover
   several concepts; `-Wconversion` backs three IDs. Concepts that GCC reports only under
@@ -687,7 +752,8 @@ the declared version. That matters when you build with warnings as errors.
 
 ## Testing
 
-Every ID has a small test case in `tests/cases`, with the line that should warn marked.
+Every concept has a small test case in `tests/cases`, with the line that should warn
+marked.
 Each case was compiled on each compiler with the flags the module emits for it, and had
 to warn when its ID was enabled, stop when it was disabled, and fail the build when it
 was made an error:
@@ -702,8 +768,8 @@ was made an error:
 
 GCC and Clang ran on Ubuntu 24.04, MSVC with Visual Studio 2026.
 `warning_test_results.csv` has the result for every ID, with the reason for each known
-limitation. On GCC and Clang, every registered flag was also compiled on its own, in C
-and C++.
+limitation. On GCC and Clang, every flag registered for any ID, concept or not, was also
+compiled on its own, in C and C++.
 
 To run the tests:
 
@@ -720,7 +786,7 @@ cmake -DCC=gcc-14 -DCXX=g++-14 -DWORK_DIR=<scratch dir> -P tests/check_flags_acc
 # Real GCC or Clang build, with Ninja on PATH (CMake 3.19 or newer to run).
 cmake -DCC=clang-20 -DCXX=clang++-20 -DWORK_DIR=<scratch dir> -P tests/run_gcc_clang_test.cmake
 
-# Every ID on one compiler (MSVC: -DCC=cl -DCXX=cl, from a developer prompt).
+# Every case on one compiler (MSVC: -DCC=cl -DCXX=cl, from a developer prompt).
 cmake -DCC=gcc-14 -DCXX=g++-14 -DWORK_DIR=<results dir> -P tests/run_warning_cases.cmake
 # After running it with each compiler: the table in warning_test_results.csv.
 cmake -DRESULTS_DIR=<results dir> -P tests/merge_warning_results.cmake
@@ -729,7 +795,8 @@ cmake -DCC=gcc-14 -DCXX=g++-14 -DWORK_DIR=<scratch dir> -P tests/check_case_driv
 ```
 
 `run_warning_cases.cmake` compiles each case in `tests/cases` three times with the
-flags the module emits for that compiler and version:
+flags the module emits for that compiler and version. Every concept needs a case; other
+IDs may have one.
 
 - with the ID enabled, a warning must appear on a line marked `uw-warn`;
 - with it then disabled, that warning must be gone;
@@ -746,17 +813,18 @@ line, a bad option, a disable that cannot work, and a known failure that passes.
 `check_flags_accepted.cmake` fails on any diagnostic about the options themselves: an
 unknown flag, a flag for the wrong language, or one GCC ignores ("ignored without
 -Wformat"). It turns `-Wformat` off first, because Ubuntu builds GCC with it on, which
-hides that last case. It also lists, for information, flags the compiler accepts
-earlier than registered.
+hides that last case. An ID with an optional value is checked with and without one. It
+also lists, for information, flags the compiler accepts earlier than registered.
 
 ## Repository layout
 
 | Path | Contents |
 |---|---|
 | `cmake/UniformWarnings.cmake` | The module |
-| `cmake/UniformWarningsRegistry.cmake` | Generated: the IDs and their per-compiler, per-version mappings |
-| `cross_compiler_warning_map.csv` | The 166 IDs and their flags, with match quality and notes; the source for the registry |
-| `gcc_warnings.csv`, `clang_warnings.csv`, `msvc_warnings.csv` | Every warning of each compiler, categorised |
+| `cmake/UniformWarningsRegistry.cmake` | Generated: every ID and its per-compiler, per-version mappings |
+| `warning_ids.csv` | Generated: every ID, with its kind, category, description and what each compiler gets |
+| `cross_compiler_warning_map.csv` | The 166 concepts and their flags, with match quality and notes |
+| `gcc_warnings.csv`, `clang_warnings.csv`, `msvc_warnings.csv` | Every warning of each compiler, categorised; the source of the compiler-warning IDs |
 | `gcc_clang_same_name_flags.csv`, `warning_control_options.csv` | Flags with the same name in GCC and Clang; the general warning switches of each compiler |
 | `flag_history.csv` | The first GCC or Clang release documenting each flag, plus GCC language notes by release |
 | `warning_test_results.csv` | Each ID's test result on each compiler tested, with the reasons for known failures |
@@ -776,12 +844,14 @@ python -I tools/build_csvs.py <work>/parsed.json tools/mapping.txt <out_dir>   #
 python -I tools/survey_history.py download <history_dir>                      # GCC and Clang release docs
 python -I tools/survey_history.py parse <history_dir> gcc_warnings.csv clang_warnings.csv flag_history.csv
 python -I tools/generate_registry.py .
-python -I tools/readme_table.py .                                         # the Warning IDs tables above
+python -I tools/generate_docs.py .                       # the Warning IDs tables above, and warning_ids.csv
 ```
 
 `fetch_msvc_pages.py` fetches the individual pages of MSVC warnings whose level the
 overview tables give differently. `build_csvs.py` reads its output from next to
 `parsed.json`.
 
-`tools/mapping.txt` is the hand-curated list of concepts. Edit it to add or change an ID,
-then rerun `build_csvs.py`, `generate_registry.py` and `readme_table.py`.
+`tools/mapping.txt` is the hand-curated list of concepts. Edit it to add or change a
+concept, then rerun `build_csvs.py`, `generate_registry.py` and `generate_docs.py`. The
+corrections that testing found in the manuals (flags accepted earlier than documented,
+missing language notes, misprints) are tables at the top of `generate_registry.py`.

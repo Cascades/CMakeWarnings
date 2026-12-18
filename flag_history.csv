@@ -17,7 +17,7 @@ GCC,-Wxor-used-as-pow,13.1,,13.1 14.1 15.1 16.1,13.1:all,
 GCC,-Wattribute-alias,8.1,,8.1 9.1 10.1 11.1 12.1 13.1 14.1 15.1 16.1,8.1:all,
 GCC,-Wattribute-alias=1,9.1,,9.1 10.1 11.1 12.1 13.1 14.1 15.1 16.1,9.1:all,
 GCC,-Wattribute-alias=2,9.1,,9.1 10.1 11.1 12.1 13.1 14.1 15.1 16.1,9.1:all,
-GCC,-Wattribute-alias=n,8.1,,8.1 9.1 10.1 11.1 12.1 13.1 14.1 15.1 16.1,8.1:all,
+GCC,-Wattribute-alias=n,9.1,,9.1 10.1 11.1 12.1 13.1 14.1 15.1 16.1,9.1:all,
 GCC,-Wattribute-warning,9.1,,9.1 10.1 11.1 12.1 13.1 14.1 15.1 16.1,9.1:all,
 GCC,-Wattributes,4.8,yes,4.8 4.9 5.1 6.1 7.1 8.1 9.1 10.1 11.1 12.1 13.1 14.1 15.1 16.1,4.8:all,present in the oldest surveyed release (4.8); may be older
 GCC,-Wignored-attributes,6.1,,6.1 7.1 8.1 9.1 10.1 11.1 12.1 13.1 14.1 15.1 16.1,6.1:all,
@@ -209,7 +209,7 @@ GCC,-Wuse-after-free=3,12.1,,12.1 13.1 14.1 15.1 16.1,12.1:all,
 GCC,-Wuse-after-free=n,12.1,,12.1 13.1 14.1 15.1 16.1,12.1:all,
 GCC,-Waddress-of-packed-member,9.1,,9.1 10.1 11.1 12.1 13.1 14.1 15.1 16.1,9.1:all,
 GCC,-Waligned-new,7.1,,7.1 8.1 9.1 10.1 11.1 12.1 13.1 14.1 15.1 16.1,7.1:all,
-GCC,-Waligned-new=[none|global|all],7.1,,7.1 8.1 9.1 10.1 11.1 12.1 13.1 14.1 15.1 16.1,7.1:all,
+GCC,-Waligned-new=[none|global|all],16.1,,16.1,16.1:all,
 GCC,-Walloc-size,14.1,,14.1 15.1 16.1,14.1:all,
 GCC,-Walloc-size-larger-than,7.1,,7.1 8.1 9.1 10.1 11.1 12.1 13.1 14.1 15.1 16.1,7.1:all,
 GCC,-Walloc-size-larger-than=byte-size,7.1,,7.1 8.1 9.1 10.1 11.1 12.1 13.1 14.1 15.1 16.1,7.1:all,
@@ -220,7 +220,7 @@ GCC,-Walloca-larger-than=byte-size,7.1,,7.1 8.1 9.1 10.1 11.1 12.1 13.1 14.1 15.
 GCC,-Warray-bounds,4.8,yes,4.8 4.9 5.1 6.1 7.1 8.1 9.1 10.1 11.1 12.1 13.1 14.1 15.1 16.1,4.8:all,present in the oldest surveyed release (4.8); may be older
 GCC,-Warray-bounds=1,5.1,,5.1 6.1 7.1 8.1 9.1 10.1 11.1 12.1 13.1 14.1 15.1 16.1,5.1:all,
 GCC,-Warray-bounds=2,5.1,,5.1 6.1 7.1 8.1 9.1 10.1 11.1 12.1 13.1 14.1 15.1 16.1,5.1:all,
-GCC,-Warray-bounds=n,4.8,yes,4.8 4.9 5.1 6.1 7.1 8.1 9.1 10.1 11.1 12.1 13.1 14.1 15.1 16.1,4.8:all,present in the oldest surveyed release (4.8); may be older
+GCC,-Warray-bounds=n,5.1,,5.1 6.1 7.1 8.1 9.1 10.1 11.1 12.1 13.1 14.1 15.1 16.1,5.1:all,
 GCC,-Warray-parameter,11.1,,11.1 12.1 13.1 14.1 15.1 16.1,11.1:all,
 GCC,-Warray-parameter=n,11.1,,11.1 12.1 13.1 14.1 15.1 16.1,11.1:all,
 GCC,-Wcalloc-transposed-args,14.1,,14.1 15.1 16.1,14.1:all,
@@ -331,7 +331,7 @@ GCC,-Whardened,14.1,,14.1 15.1 16.1,14.1:all,
 GCC,-Wstack-protector,4.8,yes,4.8 4.9 5.1 6.1 7.1 8.1 9.1 10.1 11.1 12.1 13.1 14.1 15.1 16.1,4.8:all,present in the oldest surveyed release (4.8); may be older
 GCC,-Wtrampolines,4.8,yes,4.8 4.9 5.1 6.1 7.1 8.1 9.1 10.1 11.1 12.1 13.1 14.1 15.1 16.1,4.8:all,present in the oldest surveyed release (4.8); may be older
 GCC,-Woverloaded-virtual,4.8,yes,4.8 4.9 5.1 6.1 7.1 8.1 9.1 10.1 11.1 12.1 13.1 14.1 15.1 16.1,4.8:CXX,present in the oldest surveyed release (4.8); may be older
-GCC,-Woverloaded-virtual=n,4.8,yes,4.8 4.9 5.1 6.1 7.1 8.1 9.1 10.1 11.1 12.1 13.1 14.1 15.1 16.1,4.8:CXX 13.1:all,present in the oldest surveyed release (4.8); may be older
+GCC,-Woverloaded-virtual=n,13.1,,13.1 14.1 15.1 16.1,13.1:all,
 GCC,-Wshadow,4.8,yes,4.8 4.9 5.1 6.1 7.1 8.1 9.1 10.1 11.1 12.1 13.1 14.1 15.1 16.1,4.8:all,present in the oldest surveyed release (4.8); may be older
 GCC,-Wshadow=compatible-local,7.1,,7.1 8.1 9.1 10.1 11.1 12.1 13.1 14.1 15.1 16.1,7.1:all,
 GCC,-Wshadow=global,7.1,,7.1 8.1 9.1 10.1 11.1 12.1 13.1 14.1 15.1 16.1,7.1:all,
@@ -446,9 +446,9 @@ GCC,-Wtemplates,6.1,,6.1 7.1 8.1 9.1 10.1 11.1 12.1 13.1 14.1 15.1 16.1,6.1:CXX,
 GCC,-Wdiscarded-array-qualifiers,5.1,,5.1 6.1 7.1 8.1 9.1 10.1 11.1 12.1 13.1 14.1 15.1 16.1,5.1:C,
 GCC,-Wdiscarded-qualifiers,5.1,,5.1 6.1 7.1 8.1 9.1 10.1 11.1 12.1 13.1 14.1 15.1 16.1,5.1:C,
 GCC,-Wunused-but-set-parameter,4.8,yes,4.8 4.9 5.1 6.1 7.1 8.1 9.1 10.1 11.1 12.1 13.1 14.1 15.1 16.1,4.8:all,present in the oldest surveyed release (4.8); may be older
-GCC,-Wunused-but-set-parameter=n,4.8,yes,4.8 4.9 5.1 6.1 7.1 8.1 9.1 10.1 11.1 12.1 13.1 14.1 15.1 16.1,4.8:all,present in the oldest surveyed release (4.8); may be older
+GCC,-Wunused-but-set-parameter=n,16.1,,16.1,16.1:all,
 GCC,-Wunused-but-set-variable,4.8,yes,4.8 4.9 5.1 6.1 7.1 8.1 9.1 10.1 11.1 12.1 13.1 14.1 15.1 16.1,4.8:all,present in the oldest surveyed release (4.8); may be older
-GCC,-Wunused-but-set-variable=n,4.8,yes,4.8 4.9 5.1 6.1 7.1 8.1 9.1 10.1 11.1 12.1 13.1 14.1 15.1 16.1,4.8:all,present in the oldest surveyed release (4.8); may be older
+GCC,-Wunused-but-set-variable=n,16.1,,16.1,16.1:all,
 GCC,-Wunused-const-variable,6.1,,6.1 7.1 8.1 9.1 10.1 11.1 12.1 13.1 14.1 15.1 16.1,6.1:all,
 GCC,-Wunused-const-variable=1,6.1,,6.1 7.1 8.1 9.1 10.1 11.1 12.1 13.1 14.1 15.1 16.1,6.1:all,
 GCC,-Wunused-const-variable=2,6.1,,6.1 7.1 8.1 9.1 10.1 11.1 12.1 13.1 14.1 15.1 16.1,6.1:all,

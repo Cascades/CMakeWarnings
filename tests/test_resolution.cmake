@@ -88,7 +88,12 @@ endfunction()
 # ---------------------------------------------------------------- registry contents
 get_property(ids GLOBAL PROPERTY UNIFORM_WARNINGS_IDS)
 list(LENGTH ids id_count)
-expect_equal("registry has 166 IDs" "${id_count}" 166)
+# 166 concepts, 1143 GCC/Clang flags and 963 MSVC warnings (README.md quotes these numbers).
+expect_equal("registry has 2272 IDs" "${id_count}" 2272)
+set(unique_ids ${ids})
+list(REMOVE_DUPLICATES unique_ids)
+list(LENGTH unique_ids unique_count)
+expect_equal("registry IDs are unique" "${unique_count}" "${id_count}")
 set(empty "")
 foreach(id IN LISTS ids)
   get_property(g GLOBAL PROPERTY UNIFORM_WARNINGS_${id}_GCC)
@@ -155,6 +160,59 @@ expect_flags(gcc_bidi_disable    "-Wbidi-chars=none" COMPILER GCC VERSION 13 DIS
 expect_flags(gcc_bidi_too_old    ""               COMPILER GCC VERSION 11 ENABLE BIDI_CHARS)
 expect_flags(clang_cpp_alias     "-Wcpp"          COMPILER CLANG VERSION 17 ENABLE WARNING_DIRECTIVE)
 
+# Optional values: the bare flag, or the flag with the value.
+expect_flags(gcc_optional_bare    "-Wformat"   COMPILER GCC VERSION 13 ENABLE FORMAT)
+expect_flags(gcc_optional_value   "-Wformat=2" COMPILER GCC VERSION 13 ENABLE FORMAT=2)
+expect_flags(gcc_optional_error   "-Wformat=2;-Werror=format" COMPILER GCC VERSION 13 AS_ERROR FORMAT=2)
+expect_flags(gcc_optional_disable "-Wno-format" COMPILER GCC VERSION 13 DISABLE FORMAT)
+expect_flags(clang_optional_value "-Wformat=2;-Werror=format" COMPILER CLANG VERSION 17 AS_ERROR FORMAT=2)
+expect_flags(gcc_concept_level    "-Wimplicit-fallthrough=3" COMPILER GCC VERSION 13 ENABLE IMPLICIT_FALLTHROUGH=3)
+expect_flags(msvc_value_ignored   "/w15262"    COMPILER MSVC VERSION 19.40 ENABLE IMPLICIT_FALLTHROUGH=3)
+# A value form newer than its flag: -Warray-bounds=n is documented from GCC 5.
+expect_flags(gcc_value_too_old    "-Warray-bounds"   COMPILER GCC VERSION 4.9 ENABLE ARRAY_BOUNDS=2)
+expect_flags(gcc_value_new_enough "-Warray-bounds=2" COMPILER GCC VERSION 5 ENABLE ARRAY_BOUNDS=2)
+expect_flags(gcc_value_bare       "-Warray-bounds"   COMPILER GCC VERSION 13 ENABLE ARRAY_BOUNDS)
+# A prerequisite comes first, so that it cannot reset a level another ID sets.
+expect_flags(gcc_prerequisite_first "-Wformat;-Wformat=2;-Wformat-security"
+             COMPILER GCC VERSION 13 ENABLE FORMAT=2 FORMAT_SECURITY)
+# Required values, for flags that have no bare form.
+expect_flags(gcc_required_value   "-Wlarger-than=1000" COMPILER GCC VERSION 13 ENABLE LARGER_THAN=1000)
+expect_flags(gcc_required_disable "-Wno-larger-than"   COMPILER GCC VERSION 13 DISABLE LARGER_THAN)
+expect_warning(describe_value "GCC 13: -Wformat\\[=<value>\\]"
+  "uniform_warnings_set_compilers(GCC 13)\nuniform_warnings_describe(FORMAT)")
+expect_warning(describe_value_later "GCC 4.9: -Warray-bounds \\[not yet: -Warray-bounds\\[=<value>\\] from 5\\]"
+  "uniform_warnings_set_compilers(GCC 4.9)\nuniform_warnings_describe(ARRAY_BOUNDS)")
+
+# One ID per warning: named after the flag (shared by GCC and Clang) or the MSVC number.
+expect_flags(flag_id_gcc_only     "-Wuseless-cast" COMPILER GCC VERSION 13 LANGUAGE CXX ENABLE USELESS_CAST)
+expect_flags(flag_id_gcc_c_later  ""               COMPILER GCC VERSION 13 LANGUAGE C ENABLE USELESS_CAST)
+expect_flags(flag_id_gcc_c_14     "-Wuseless-cast" COMPILER GCC VERSION 14 LANGUAGE C ENABLE USELESS_CAST)
+expect_flags(flag_id_not_clang    ""               COMPILER CLANG VERSION 17 ENABLE USELESS_CAST)
+expect_flags(flag_id_not_msvc     ""               COMPILER MSVC VERSION 19.40 ENABLE USELESS_CAST)
+expect_flags(flag_id_clang_only   "-Wcomma"        COMPILER CLANG VERSION 17 ENABLE COMMA)
+expect_flags(flag_id_shared_gcc   "-Wc++20-compat" COMPILER GCC VERSION 13 LANGUAGE CXX ENABLE CXX20_COMPAT)
+expect_flags(flag_id_shared_clang "-Wno-c++20-compat" COMPILER CLANG VERSION 17 DISABLE CXX20_COMPAT)
+expect_flags(flag_id_hash         "-W#warnings;-Werror=#warnings" COMPILER CLANG VERSION 17 AS_ERROR HASH_WARNINGS)
+expect_flags(flag_id_renamed      "-Wignored-attributes" COMPILER GCC VERSION 13 ENABLE GCC_IGNORED_ATTRIBUTES)
+expect_flags(flag_id_concept_name "-Wattributes"   COMPILER GCC VERSION 13 ENABLE IGNORED_ATTRIBUTES)
+expect_flags(msvc_id              "/w14061;/we4061" COMPILER MSVC VERSION 19.40 AS_ERROR C4061)
+expect_flags(msvc_id_elsewhere    ""               COMPILER GCC VERSION 13 ENABLE C4061)
+expect_flags(msvc_id_too_old      ""               COMPILER MSVC VERSION 19.20 ENABLE C5255)
+# Fixes from compiling every flag with GCC 13 and 14 (tests/check_flags_accepted.cmake).
+expect_flags(flag_id_cxx_only     ""               COMPILER GCC VERSION 14 LANGUAGE C ENABLE CAST_USER_DEFINED)
+expect_flags(flag_id_renamed_error "-Wc11-c2x-compat;-Werror=c11-c2x-compat"
+             COMPILER GCC VERSION 13 LANGUAGE C AS_ERROR C11_C2X_COMPAT)
+expect_flags(flag_id_renamed_error_14 "-Wc11-c2x-compat;-Werror=c11-c23-compat"
+             COMPILER GCC VERSION 14 LANGUAGE C AS_ERROR C11_C2X_COMPAT)
+expect_flags(flag_id_level_error  "-Waligned-new=all;-Werror=aligned-new=all"
+             COMPILER GCC VERSION 13 LANGUAGE CXX AS_ERROR ALIGNED_NEW=all)
+expect_flags(flag_id_misprint     "-Wno-packed-bitfield-compat" COMPILER GCC VERSION 13 DISABLE PACKED_BITFIELD_COMPAT)
+expect_flags(flag_id_tested_since "-Wpsabi"        COMPILER GCC VERSION 13 ENABLE PSABI)
+expect_failure(flag_id_skipped    "unknown warning ID 'PEDANTIC_MS_FORMAT'"
+  "uniform_warnings_flags(f COMPILER GCC VERSION 13 ENABLE PEDANTIC_MS_FORMAT)")
+expect_failure(flag_id_needs_value "ABI needs a value"
+  "uniform_warnings_flags(f COMPILER GCC VERSION 13 ENABLE ABI)")
+
 # Shared flags: duplicates collapse, and a disable comes after (and so beats) an enable.
 expect_flags(msvc_dedupe         "/w14242;/w14244;/w14254;/w14305"
              COMPILER MSVC VERSION 19.40 ENABLE INT_NARROWING FLOAT_CONVERSION)
@@ -200,7 +258,19 @@ list(LENGTH opts opt_count)
 expect_equal(option_count "${opt_count}" 9)  # 3 each: GCC, Clang (-Wreorder-ctor ...), MSVC (5038 4255 4456)
 
 uniform_warnings_list(shadow_ids CATEGORY shadow)
-expect_equal(list_category "${shadow_ids}"
+list(SUBLIST shadow_ids 0 5 shadow_concepts)  # concepts come first
+expect_equal(list_category "${shadow_concepts}"
+             "SHADOW_LOCAL;SHADOW_PARAMETER;SHADOW_MEMBER;SHADOW_GLOBAL;OVERLOADED_VIRTUAL")
+expect_contains(list_category_flag "${shadow_ids}" SHADOW_FIELD)
+expect_contains(list_category_msvc "${shadow_ids}" C4457)
+uniform_warnings_list(shadow_concepts_only CONCEPTS CATEGORY shadow)
+expect_equal(list_concepts "${shadow_concepts_only}"
+             "SHADOW_LOCAL;SHADOW_PARAMETER;SHADOW_MEMBER;SHADOW_GLOBAL;OVERLOADED_VIRTUAL")
+uniform_warnings_list(all_concepts CONCEPTS)
+list(LENGTH all_concepts concept_count)
+expect_equal(list_concepts_count "${concept_count}" 166)
+uniform_warnings_list(shadow_everywhere CATEGORY shadow AVAILABLE_ON GCC CLANG MSVC)
+expect_equal(list_category_everywhere "${shadow_everywhere}"
              "SHADOW_LOCAL;SHADOW_PARAMETER;SHADOW_MEMBER;SHADOW_GLOBAL;OVERLOADED_VIRTUAL")
 uniform_warnings_list(everywhere AVAILABLE_ON GCC CLANG MSVC)
 list(LENGTH everywhere everywhere_count)
@@ -226,6 +296,17 @@ uniform_warnings_register(MY_NEEDY CLANG 10 "-Wneedy" "-Wneedy-more" REQUIRES "-
 expect_flags(custom_requires_error   "-Wbase;-Wneedy;-Werror=needy;-Wneedy-more;-Werror=needy-more"
              COMPILER CLANG VERSION 17 AS_ERROR MY_NEEDY)
 expect_flags(custom_requires_disable "-Wno-needy;-Wno-needy-more" COMPILER CLANG VERSION 17 DISABLE MY_NEEDY)
+uniform_warnings_define(MY_LEVELS CATEGORY "Project")
+uniform_warnings_list(concepts_with_mine CONCEPTS)
+expect_contains(list_concepts_user "${concepts_with_mine}" MY_LEVELS)
+uniform_warnings_register(MY_LEVELS GCC 9 "-Wlevels[={VALUE}]")
+expect_flags(custom_optional_bare    "-Wlevels"   COMPILER GCC VERSION 13 ENABLE MY_LEVELS)
+expect_flags(custom_optional_value   "-Wlevels=3" COMPILER GCC VERSION 13 ENABLE MY_LEVELS=3)
+expect_flags(custom_optional_error   "-Wlevels=3;-Werror=levels" COMPILER GCC VERSION 13 AS_ERROR MY_LEVELS=3)
+expect_flags(custom_optional_disable "-Wno-levels" COMPILER GCC VERSION 13 DISABLE MY_LEVELS)
+uniform_warnings_define(MY_RENAMED)
+uniform_warnings_register(MY_RENAMED GCC 9 -Wold-name ERROR -Werror=new-name)
+expect_flags(custom_error_form "-Wold-name;-Werror=new-name" COMPILER GCC VERSION 13 AS_ERROR MY_RENAMED)
 
 # ---------------------------------------------------------------- errors
 expect_failure(unknown_id      "unknown warning ID 'SHADOW_LOKAL'.*SHADOW_LOCAL"
@@ -250,6 +331,75 @@ expect_failure(stray_arguments "unexpected arguments 'SHADOW_LOCAL;SIGN_COMPARE'
   "uniform_warnings_options(x SHADOW_LOCAL SIGN_COMPARE)")
 expect_failure(msvc_requires   "MSVC.: REQUIRES is for GCC"
   "uniform_warnings_define(X)\nuniform_warnings_register(X MSVC 19.20 4999 REQUIRES 4998)")
+
+# ---------------------------------------------------------------- registry entries
+# The registry is generated with its entries written out (calling the functions for every ID
+# made including the module slow).  Each entry must be what uniform_warnings_register()
+# stores for the same mapping, and TAKES_VALUE must agree with the entries.
+uniform_warnings_define(UW_ENTRY_CHECK)
+set(bad_entries "")
+set(entry_count 0)
+foreach(id IN LISTS ids)
+  set(expected_takes "")
+  foreach(family GCC CLANG MSVC)
+    get_property(entries GLOBAL PROPERTY UNIFORM_WARNINGS_${id}_${family})
+    foreach(entry IN LISTS entries)
+      string(REPLACE "|" ";" parts "${entry}")
+      list(GET parts 0 since)
+      list(GET parts 1 lang)
+      list(GET parts 2 on)
+      list(GET parts 3 off)
+      list(GET parts 4 err)
+      list(GET parts 5 valued)
+      set(args ${family} ${since})
+      if(NOT lang STREQUAL "ALL")
+        list(APPEND args LANG ${lang})
+      endif()
+      if(family STREQUAL "MSVC")
+        string(SUBSTRING "${on}" 3 -1 code)  # /w1NNNN
+        list(APPEND args ${code})
+      elseif(off STREQUAL "")
+        list(APPEND args "-Wuw-entry-check" REQUIRES "${on}")  # a prerequisite comes first
+      else()
+        if(valued STREQUAL "")
+          list(APPEND args "${on}")
+        else()
+          list(APPEND args "${on}[={VALUE}]")
+        endif()
+        string(REGEX REPLACE "^-W" "-Wno-" derived_off "${on}")
+        if(NOT off STREQUAL derived_off)
+          list(APPEND args OFF "${off}")
+        endif()
+        string(REGEX REPLACE "^-W" "" name "${on}")
+        if(family STREQUAL "CLANG")
+          string(REGEX REPLACE "=.*$" "" name "${name}")
+        endif()
+        if(NOT err STREQUAL "-Werror=${name}")
+          list(APPEND args ERROR "${err}")
+        endif()
+      endif()
+      set_property(GLOBAL PROPERTY UNIFORM_WARNINGS_UW_ENTRY_CHECK_${family} "")
+      uniform_warnings_register(UW_ENTRY_CHECK ${args})
+      get_property(made GLOBAL PROPERTY UNIFORM_WARNINGS_UW_ENTRY_CHECK_${family})
+      list(GET made 0 made)
+      if(NOT made STREQUAL entry)
+        list(APPEND bad_entries "${id} ${family}: stored '${entry}', registering gives '${made}'")
+      endif()
+      math(EXPR entry_count "${entry_count} + 1")
+      if(on MATCHES "{VALUE}")
+        set(expected_takes REQUIRED)
+      elseif(NOT valued STREQUAL "" AND expected_takes STREQUAL "")
+        set(expected_takes OPTIONAL)
+      endif()
+    endforeach()
+  endforeach()
+  get_property(takes GLOBAL PROPERTY UNIFORM_WARNINGS_${id}_TAKES_VALUE)
+  if(NOT "${takes}" STREQUAL "${expected_takes}")
+    list(APPEND bad_entries "${id}: TAKES_VALUE is '${takes}', its entries say '${expected_takes}'")
+  endif()
+endforeach()
+string(REPLACE ";" "\n  " bad_shown "${bad_entries}")
+expect_equal("registry entries match uniform_warnings_register (${entry_count} checked)" "${bad_shown}" "")
 
 # ---------------------------------------------------------------- summary
 get_property(n GLOBAL PROPERTY TEST_COUNT)
