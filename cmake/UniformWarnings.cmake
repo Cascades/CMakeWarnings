@@ -18,7 +18,7 @@ can be used in a build for any compiler.
 
 The concepts, with the flags behind each, are in the "Warning IDs" tables of
 ``README.md`` and in ``cross_compiler_warning_map.csv``; every ID is in
-``warning_ids.csv``.
+``docs/warning-ids.md`` and ``warning_ids.csv``.
 
 Usage
 ^^^^^
@@ -265,7 +265,7 @@ function(_uw_require_id id)
       set(hint " Similar IDs: ${similar}.")
     endif()
     _uw_fail("unknown warning ID '${id}'.${hint} "
-             "See warning_ids.csv or uniform_warnings_list().")
+             "See docs/warning-ids.md or uniform_warnings_list().")
   endif()
 endfunction()
 

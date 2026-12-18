@@ -22,7 +22,8 @@ Each compiler gets its own spelling:
 - **Every warning has an ID**, 2,272 in all. 166 are *concepts* matched across the three
   compilers from their documentation, like the four above. Every other GCC, Clang and
   MSVC warning has an ID of its own, named after its flag or number: `USELESS_CAST` is
-  GCC's `-Wuseless-cast`, `C4061` is MSVC's C4061. See [Warning IDs](#warning-ids).
+  GCC's `-Wuseless-cast`, `C4061` is MSVC's C4061. See [Warning IDs](#warning-ids) and the
+  [table of every ID](docs/warning-ids.md).
 - **Gaps are skipped:** an ID does nothing on a compiler that lacks the warning, so one
   list of IDs works for every compiler. `C4061` is simply ignored by GCC.
 - **Version-aware:** you declare your compiler versions once, like a CMake policy
@@ -111,8 +112,8 @@ and with MSVC:
 /w14456 /w14018 /w14389 /w14388 /w15262 /w14715 /we4715 /w14716 /we4716 /w14172 /we4172 /wd4100
 ```
 
-To choose IDs, browse the [Warning IDs](#warning-ids) tables of concepts below, or
-`warning_ids.csv` for every ID.
+To choose IDs, browse the [Warning IDs](#warning-ids) tables of concepts below, or the
+[table of every ID](docs/warning-ids.md).
 
 ## Examples
 
@@ -176,8 +177,8 @@ target_uniform_warnings(mylib ENABLE ${conversion_ids})
 
 `CATEGORY` matches part of a category name, ignoring case. `CONCEPTS` keeps the 13
 conversion concepts; without it you get all 117 conversion IDs, every compiler's own
-conversion warnings included. The categories of the concepts are the headings of the
-[Warning IDs](#warning-ids) tables; `warning_ids.csv` has the category of every ID.
+conversion warnings included. The categories are the headings of the
+[table of every ID](docs/warning-ids.md).
 
 ### Only what every compiler supports
 
@@ -283,8 +284,9 @@ There are two kinds of ID:
     `GCC_IGNORED_ATTRIBUTES` (`-Wignored-attributes`) and `CLANG_DYNAMIC_EXCEPTION_SPEC`
     (`-Wdynamic-exception-spec`).
 
-`warning_ids.csv` lists every ID, with its kind, category and description, and what each
-compiler gets for it. `uniform_warnings_describe(ID)` prints the same for one ID.
+**[docs/warning-ids.md](docs/warning-ids.md) has the tables of every ID**, by category,
+with what each compiler gets for it. `warning_ids.csv` has the same as a spreadsheet, and
+`uniform_warnings_describe(ID)` prints it for one ID.
 
 The concepts by category, with what each compiler gets for them. How to read the tables:
 
@@ -822,6 +824,7 @@ also lists, for information, flags the compiler accepts earlier than registered.
 |---|---|
 | `cmake/UniformWarnings.cmake` | The module |
 | `cmake/UniformWarningsRegistry.cmake` | Generated: every ID and its per-compiler, per-version mappings |
+| `docs/warning-ids.md` | Generated: the tables of every ID, by category |
 | `warning_ids.csv` | Generated: every ID, with its kind, category, description and what each compiler gets |
 | `cross_compiler_warning_map.csv` | The 166 concepts and their flags, with match quality and notes |
 | `gcc_warnings.csv`, `clang_warnings.csv`, `msvc_warnings.csv` | Every warning of each compiler, categorised; the source of the compiler-warning IDs |
@@ -844,7 +847,7 @@ python -I tools/build_csvs.py <work>/parsed.json tools/mapping.txt <out_dir>   #
 python -I tools/survey_history.py download <history_dir>                      # GCC and Clang release docs
 python -I tools/survey_history.py parse <history_dir> gcc_warnings.csv clang_warnings.csv flag_history.csv
 python -I tools/generate_registry.py .
-python -I tools/generate_docs.py .                       # the Warning IDs tables above, and warning_ids.csv
+python -I tools/generate_docs.py .     # the Warning IDs tables above, docs/warning-ids.md and warning_ids.csv
 ```
 
 `fetch_msvc_pages.py` fetches the individual pages of MSVC warnings whose level the
