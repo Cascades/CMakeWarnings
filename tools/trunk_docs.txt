@@ -1,0 +1,15 @@
+# File name and URL of each page tools/parse.py reads (the docs surveyed for the CSVs).
+# Use with: python -I download.py <download_dir> @trunk_docs.txt
+gcc_warning_options.html https://gcc.gnu.org/onlinedocs/gcc/Warning-Options.html
+gcc_cxx_dialect.html https://gcc.gnu.org/onlinedocs/gcc/C_002b_002b-Dialect-Options.html
+gcc_analyzer.html https://gcc.gnu.org/onlinedocs/gcc/Static-Analyzer-Options.html
+clang_diag_ref.html https://clang.llvm.org/docs/DiagnosticsReference.html
+msvc_c4000_through_c4199.html https://learn.microsoft.com/en-us/cpp/error-messages/compiler-warnings/compiler-warnings-c4000-through-c4199?view=msvc-180
+msvc_c4200_c4399.html https://learn.microsoft.com/en-us/cpp/error-messages/compiler-warnings/compiler-warnings-c4200-through-c4399?view=msvc-180
+msvc_c4400_c4599.html https://learn.microsoft.com/en-us/cpp/error-messages/compiler-warnings/compiler-warnings-c4400-through-c4599?view=msvc-180
+msvc_c4600_c4799.html https://learn.microsoft.com/en-us/cpp/error-messages/compiler-warnings/compiler-warnings-c4600-through-c4799?view=msvc-180
+msvc_c4800_c4999.html https://learn.microsoft.com/en-us/cpp/error-messages/compiler-warnings/compiler-warnings-c4800-through-c4999?view=msvc-180
+msvc_c5000_c5199.html https://learn.microsoft.com/en-us/cpp/error-messages/compiler-warnings/compiler-warnings-c5000-through-c5199?view=msvc-180
+msvc_c5200_c5399.html https://learn.microsoft.com/en-us/cpp/error-messages/compiler-warnings/compiler-warnings-c5200-through-c5399?view=msvc-180
+msvc_off_by_default.html https://learn.microsoft.com/en-us/cpp/preprocessor/compiler-warnings-that-are-off-by-default?view=msvc-180
+msvc_by_version.html https://learn.microsoft.com/en-us/cpp/error-messages/compiler-warnings/compiler-warnings-by-compiler-version?view=msvc-180

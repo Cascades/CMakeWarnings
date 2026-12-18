@@ -1,0 +1,17 @@
+﻿purpose,gcc,clang,msvc,notes
+Recommended baseline,-Wall -Wextra,-Wall -Wextra,/W4,The usual project baseline. Neither -Wall nor /W4 enables every warning.
+Stricter standard conformance,-Wpedantic (-pedantic-errors to make them errors),-Wpedantic (-pedantic-errors),/permissive- (plus /Zc:* options),/permissive- changes language behaviour rather than only adding warnings.
+Enable every warning,(no equivalent: list flags explicitly),-Weverything,/Wall,"Clang -Weverything and MSVC /Wall turn on everything, including noisy and contradictory warnings. Use them for exploring, then disable warnings selectively."
+Treat all warnings as errors,-Werror,-Werror,/WX,CMake 3.24+: set the COMPILE_WARNING_AS_ERROR target property (or CMAKE_COMPILE_WARNING_AS_ERROR).
+Make one warning an error,-Werror=<name>,-Werror=<name>,/we<nnnn>,
+Disable one warning,-Wno-<name>,-Wno-<name>,/wd<nnnn>,
+Enable one off-by-default warning,-W<name>,-W<name>,"/w<L><nnnn> (L = level 1-4), e.g. /w44265",MSVC: the warning is reported if L is at or below the active /W level.
+Report a warning only once,(no equivalent),(no equivalent),/wo<nnnn>,
+Warning level,(no levels),(no levels),/W0 /W1 /W2 /W3 /W4,"cl.exe defaults to /W1 on the command line and Visual Studio projects default to /W3. CMake no longer adds /W3 by default (policy CMP0092, CMake 3.15+). /W4 is roughly comparable to GCC/Clang -Wall -Wextra."
+Disable all warnings,-w,-w,/w (same as /W0),
+Ignore warnings from third-party headers,-isystem <dir>,-isystem <dir> (also --system-header-prefix=),/external:I <dir> /external:W0 (also /external:anglebrackets),"CMake marks SYSTEM include directories (target_include_directories(... SYSTEM ...)) with -isystem, and with /external:I on MSVC versions that support it."
+Show warnings from system headers,-Wsystem-headers,-Wsystem-headers,/external:W1-4 (choose the level for external headers),
+Suppress warnings introduced after a compiler version,(no equivalent),(no equivalent),/Wv:<major>[.<minor>[.<build>]],Useful when upgrading the toolset. Remove it once the new warnings are fixed.
+Stop at the first error,-Wfatal-errors,-Wfatal-errors,(no equivalent),
+Suppress in a code region,"#pragma GCC diagnostic push / ignored ""-W<name>"" / pop","#pragma clang diagnostic push / ignored ""-W<name>"" / pop (also accepts #pragma GCC diagnostic)",#pragma warning(push) / #pragma warning(disable: nnnn) / #pragma warning(pop),MSVC also has __pragma(warning(...)) for use inside macros.
+clang-cl (Clang with the MSVC driver),,"clang-cl accepts the MSVC-style /W0-/W4, /Wall, /WX and /wd<nnnn> options and also clang -W<name> flags",,"In clang-cl, prefer clang -W flags: only some MSVC warning numbers correspond to Clang diagnostics."

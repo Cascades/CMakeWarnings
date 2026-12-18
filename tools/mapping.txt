@@ -1,0 +1,168 @@
+# cmake id|category|concept|gcc flags|clang flags|msvc warnings|match quality|notes
+# "(none)" = no equivalent. Flags/codes are validated against the parsed docs by build.py.
+INT_NARROWING|CONV|Implicit integer conversion to a narrower type may lose data|-Wconversion|-Wimplicit-int-conversion -Wshorten-64-to-32|C4242 C4244 C4254|Close|GCC -Wconversion also covers float and sign conversions (Clang's -Wconversion is a group containing these flags). C4254 is the bit-field case.
+SHORTEN_64_TO_32|CONV|Conversion from size_t / 64-bit integer to a 32-bit type|-Wconversion|-Wshorten-64-to-32|C4267|Close|The usual 64-bit portability warning.
+FLOAT_CONVERSION|CONV|Floating-point to integer, or double to float, conversion|-Wfloat-conversion|-Wfloat-conversion -Wimplicit-float-conversion|C4244 C4305|Close|C4244 also fires for integer narrowing. C4305 covers truncation such as a double constant assigned to a float.
+INT_TO_FLOAT_CONVERSION|CONV|Integer to floating-point conversion that may lose precision|-Wconversion|-Wimplicit-int-float-conversion|C5219|Close|GCC has no dedicated flag; it reports this under -Wconversion.
+SIGN_CONVERSION|CONV|Implicit signed/unsigned conversion|-Wsign-conversion|-Wsign-conversion|C4245 C4365|Equivalent|C4245 mainly covers constants. C4365 covers the general case.
+BRACE_INIT_NARROWING|CONV|Narrowing conversion in brace (list) initialization|-Wnarrowing|-Wc++11-narrowing|C4838 C5284|Equivalent|Ill-formed in C++11 and later. GCC and Clang report most cases as errors.
+ENUM_CONVERSION|CONV|Implicit conversion between different enumeration types|-Wenum-conversion|-Wenum-conversion|C5286|Close|GCC 10 accepts the flag for C only; GCC 11 and later also accept it for C++, where the implicit conversion is an error anyway.
+CONSTANT_CONVERSION|CONV|Constant changes value when it is converted (constant truncation)|-Woverflow|-Wconstant-conversion|C4305 C4309|Close|Clang accepts -Woverflow only for GCC compatibility; it does nothing there. MSVC reports char c = 300; as C4309 in C++ and C4305 in C (C4305 is also under FLOAT_CONVERSION).
+INCOMPATIBLE_POINTER_TYPES|CONV|Assignment between incompatible pointer types (C)|-Wincompatible-pointer-types|-Wincompatible-pointer-types|C4133|Close|C only. GCC 14+ makes this an error by default.
+INT_POINTER_CONVERSION|CONV|Integer/pointer conversion without a cast (C)|-Wint-conversion|-Wint-conversion|C4047|Close|C only. C4047 is broader (any difference in levels of indirection). GCC 14+ and Clang 15+ make this an error by default.
+POINTER_SIGN|CONV|Pointer targets differ in signedness (C)|-Wpointer-sign|-Wpointer-sign|C4057|Close|C only. C4057 covers "slightly different base types", e.g. char* vs unsigned char*.
+DISCARDED_QUALIFIERS|CONV|Pointer conversion discards const/volatile qualifiers (C)|-Wdiscarded-qualifiers|-Wincompatible-pointer-types-discards-qualifiers|C4090|Equivalent|C only. C++ makes this an error.
+BITFIELD_ENUM_CONVERSION|CONV|Bit-field too narrow to hold all enumerator values|(none)|-Wbitfield-enum-conversion|C5249|Equivalent|
+SIGN_COMPARE|CMP|Comparison between signed and unsigned integers|-Wsign-compare|-Wsign-compare|C4018 C4388 C4389|Equivalent|C4018 covers relational operators. C4389 covers == and !=.
+TYPE_LIMITS|CMP|Comparison always true/false because of the type's range (e.g. unsigned >= 0)|-Wtype-limits|-Wtype-limits -Wtautological-constant-out-of-range-compare|C4296|Close|Clang's -Wtype-limits is a group of -Wtautological-*-compare flags.
+BOOL_COMPARE|CMP|Boolean compared with an integer constant other than 0/1|-Wbool-compare|-Wtautological-constant-out-of-range-compare|C4806|Close|
+ENUM_COMPARE|CMP|Operands of different enumeration types in a comparison or arithmetic|-Wenum-compare|-Wenum-compare -Wenum-enum-conversion|C5054 C5287|Close|MSVC's C5287 is for C. In C++ MSVC only warns from C++20 (C5054, also under DEPRECATED_ENUM_ENUM_CONVERSION).
+STRING_LITERAL_COMPARE|CMP|Comparison with a string literal (compares addresses)|-Waddress|-Wstring-compare|C4130|Close|GCC reports this as part of -Waddress.
+UNUSED_VARIABLE|UNUSED|Unused local variable|-Wunused-variable|-Wunused-variable|C4101 C4189|Equivalent|C4189 means initialized but never referenced.
+UNUSED_BUT_SET_VARIABLE|UNUSED|Variable assigned but never read|-Wunused-but-set-variable|-Wunused-but-set-variable|(none)|Equivalent|MSVC counts an assignment as a use; its C4189 (initialized but never referenced) is under UNUSED_VARIABLE.
+UNUSED_PARAMETER|UNUSED|Unused function parameter|-Wunused-parameter|-Wunused-parameter|C4100|Equivalent|
+UNUSED_FUNCTION|UNUSED|Unused function with internal linkage|-Wunused-function|-Wunused-function|C4505 C5245|Equivalent|
+UNUSED_LABEL|UNUSED|Unused label|-Wunused-label|-Wunused-label|C4102|Equivalent|
+UNUSED_CONST_VARIABLE|UNUSED|Unused const variable|-Wunused-const-variable|-Wunused-const-variable|C5264|Equivalent|
+UNUSED_VALUE|UNUSED|Expression result unused / statement has no effect|-Wunused-value|-Wunused-value|C4552 C4553 C4555|Equivalent|
+UNUSED_RESULT|UNUSED|Return value of a [[nodiscard]] / warn_unused_result function discarded|-Wunused-result|-Wunused-result|C4834 C4858|Equivalent|
+UNREACHABLE_CODE|UNUSED|Unreachable code|(none)|-Wunreachable-code|C4702|Equivalent|Not in the GCC manual. GCC still accepts -Wunreachable-code, but it has done nothing since GCC 4.5.
+UNUSED_LAMBDA_CAPTURE|UNUSED|Unused lambda capture|(none)|-Wunused-lambda-capture|C5233 C5258|Close|
+UNUSED_LOCAL_TYPEDEF|UNUSED|Unused local typedef|-Wunused-local-typedefs|-Wunused-local-typedef|(none)|Equivalent|Clang also accepts GCC's spelling, -Wunused-local-typedefs.
+UNUSED_MACROS|UNUSED|Unused macro|-Wunused-macros|-Wunused-macros|(none)|Equivalent|
+UNINITIALIZED|INIT|Variable used before it is initialized|-Wuninitialized|-Wuninitialized|C4700|Equivalent|
+MAYBE_UNINITIALIZED|INIT|Variable may be uninitialized on some paths|-Wmaybe-uninitialized|-Wsometimes-uninitialized -Wconditional-uninitialized|C4701 C4703|Close|GCC's results depend on the optimization level. C4703 is the pointer case. Clang does not recognize -Wmaybe-uninitialized.
+INIT_SELF|INIT|Variable initialized with itself (int i = i)|-Winit-self|-Wuninitialized|(none)|Close|Clang reports this under -Wuninitialized. GCC's -Winit-self needs -Wuninitialized (added when enabling) and also reports under -Wuninitialized, so on GCC AS_ERROR leaves it a warning.
+MEMBER_INIT_ORDER|INIT|Members initialized in a different order from their declaration|-Wreorder|-Wreorder-ctor|C5038|Equivalent|Clang's -Wreorder is a group that includes -Wreorder-ctor.
+MISSING_BRACES|INIT|Missing braces around a sub-object initializer|-Wmissing-braces|-Wmissing-braces|C5246|Equivalent|
+MISSING_FIELD_INITIALIZERS|INIT|Missing field initializers in aggregate initialization|-Wmissing-field-initializers|-Wmissing-field-initializers|(none)|Equivalent|
+DEFAULT_CONST_INIT|INIT|const object left uninitialized (C)|(none)|-Wdefault-const-init|C4132|Close|
+SHADOW_LOCAL|SHADOW|Local declaration hides another local|-Wshadow=local|-Wshadow|C4456|Close|On GCC, -Wshadow (SHADOW_MEMBER, SHADOW_GLOBAL) reports local shadowing under its own name, so this ID cannot be disabled on GCC while -Wshadow is on.
+SHADOW_PARAMETER|SHADOW|Local declaration hides a function parameter|-Wshadow=local|-Wshadow|C4457|Close|On GCC, -Wshadow (SHADOW_MEMBER, SHADOW_GLOBAL) reports local shadowing under its own name, so this ID cannot be disabled on GCC while -Wshadow is on.
+SHADOW_MEMBER|SHADOW|Local variable or parameter hides a class member|-Wshadow|-Wshadow -Wshadow-field-in-constructor|C4458|Close|
+SHADOW_GLOBAL|SHADOW|Declaration hides a global|-Wshadow|-Wshadow|C4459|Close|GCC -Wshadow is the same as -Wshadow=global.
+OVERLOADED_VIRTUAL|SHADOW|Derived-class function hides a base virtual function (overloaded virtual)|-Woverloaded-virtual|-Woverloaded-virtual|C4263 C4264 C4266|Close|
+SWITCH_ENUM_UNHANDLED|FLOW|Enumerator not handled in a switch with no default label|-Wswitch|-Wswitch|C4062|Equivalent|
+SWITCH_ENUM_EXHAUSTIVE|FLOW|Enumerator not handled explicitly in a switch, even with a default label|-Wswitch-enum|-Wswitch-enum|C4061|Equivalent|
+SWITCH_CASE_NOT_IN_ENUM|FLOW|Case value not in the enumeration|-Wswitch|-Wswitch|C4063|Equivalent|
+SWITCH_NO_DEFAULT|FLOW|switch statement has no default label|-Wswitch-default|-Wswitch-default|(none)|Equivalent|
+IMPLICIT_FALLTHROUGH|FLOW|Implicit fall-through between switch cases|-Wimplicit-fallthrough|-Wimplicit-fallthrough|C5262|Equivalent|
+MISSING_RETURN|FLOW|Not all control paths return a value|-Wreturn-type|-Wreturn-type|C4715 C4716|Equivalent|
+RETURN_MISMATCH|FLOW|void function returns a value, or non-void return has no value (C)|-Wreturn-mismatch|-Wreturn-mismatch|C4098|Close|
+EMPTY_BODY|FLOW|Empty body in if/else/loop (stray semicolon)|-Wempty-body|-Wempty-body|C4390|Equivalent|
+INFINITE_RECURSION|FLOW|Function recurses infinitely|-Winfinite-recursion|-Winfinite-recursion|C4717|Equivalent|
+INVALID_NORETURN|FLOW|noreturn function returns, or has a return statement|(none)|-Winvalid-noreturn|C4645 C4646|Close|The GCC manual has no option for this.
+MISLEADING_INDENTATION|FLOW|Misleading indentation|-Wmisleading-indentation|-Wmisleading-indentation|(none)|Equivalent|
+DANGLING_ELSE|FLOW|Ambiguous (dangling) else|-Wdangling-else|-Wdangling-else|(none)|Equivalent|
+ASSIGNMENT_IN_CONDITION|EXPR|Assignment used as a condition|-Wparentheses|-Wparentheses|C4706|Equivalent|
+OPERATOR_PRECEDENCE|EXPR|Operator precedence may be confusing (e.g. a << b + c, or && mixed with logical-or)|-Wparentheses|-Wshift-op-parentheses -Wbitwise-op-parentheses -Wlogical-op-parentheses|C4554|Close|In Clang these are sub-flags of -Wparentheses.
+LOGICAL_NOT_PARENTHESES|EXPR|Logical not applied to the left side of a comparison|-Wlogical-not-parentheses|-Wlogical-not-parentheses|(none)|Equivalent|
+POINTER_BOOL_CONVERSION|EXPR|Function or array address used as a boolean (always true)|-Waddress|-Wpointer-bool-conversion|C4550 C4551|Close|MSVC 19.52 reports if (function) as C4551 in C++ and nothing in C.
+COMMA_MISUSE|EXPR|Left operand of the comma operator has no effect / comma misused|-Wunused-value|-Wcomma -Wunused-value|C4545 C4546 C4547 C4548 C4549|Close|
+UNSEQUENCED|EXPR|Unsequenced modification (sequence-point violation)|-Wsequence-point|-Wunsequenced|(none)|Equivalent|Clang accepts -Wsequence-point as a synonym.
+VARARGS|EXPR|Misuse of va_start / variadic argument macros (e.g. second argument is not the last named parameter)|-Wvarargs|-Wvarargs|C5082|Close|
+XOR_USED_AS_POW|EXPR|XOR used where exponentiation was probably meant (2^8)|-Wxor-used-as-pow|-Wxor-used-as-pow|(none)|Equivalent|
+FORMAT_TYPE_MISMATCH|FMT|printf/scanf argument type does not match the format specifier|-Wformat|-Wformat|C4477 C4313 C4777|Equivalent|MSVC only checks the CRT printf/scanf families.
+FORMAT_TOO_FEW_ARGS|FMT|Too few arguments for the format string|-Wformat|-Wformat-insufficient-args|C4473|Equivalent|
+FORMAT_TOO_MANY_ARGS|FMT|Too many arguments for the format string|-Wformat-extra-args|-Wformat-extra-args|C4474|Equivalent|
+FORMAT_INVALID_SPECIFIER|FMT|Invalid conversion specifier or length modifier|-Wformat|-Wformat-invalid-specifier|C4475 C4476|Close|
+FORMAT_NONLITERAL|FMT|Format string is not a string literal|-Wformat-nonliteral|-Wformat-nonliteral|C4774|Equivalent|
+FORMAT_SECURITY|FMT|Non-literal format string with no arguments (format security)|-Wformat-security|-Wformat-security|C4774|Partial|
+FORMAT_OVERFLOW|FMT|sprintf/snprintf output may overflow or be truncated|-Wformat-overflow -Wformat-truncation|-Wformat-overflow -Wformat-truncation|(none)|Close|In Clang both are part of -Wfortify-source.
+FORMAT_SIGNEDNESS|FMT|Signedness mismatch between format and argument|-Wformat-signedness|-Wformat-signedness|(none)|Equivalent|GCC reports these under -Wformat= and Clang under -Wformat, so AS_ERROR leaves them warnings.
+STRINGOP_OVERFLOW|MEM|Buffer overrun found at compile time in memory/string functions|-Wstringop-overflow|-Wfortify-source|C4789|Close|
+ARRAY_BOUNDS|MEM|Array subscript out of bounds|-Warray-bounds|-Warray-bounds|(none)|Close|MSVC only finds this with /analyze (C6201, C6385, C6386).
+ADDRESS_OF_PACKED_MEMBER|MEM|Address of a packed member may be unaligned|-Waddress-of-packed-member|-Waddress-of-packed-member|C4366|Close|
+DELETE_INCOMPLETE|MEM|delete of a pointer to an incomplete type|-Wdelete-incomplete|-Wdelete-incomplete|C4150|Equivalent|
+SIZEOF_POINTER_MEMACCESS|MEM|sizeof(pointer) used as the size in memcpy/memset|-Wsizeof-pointer-memaccess|-Wsizeof-pointer-memaccess|(none)|Equivalent|
+CLASS_MEMACCESS|MEM|memset/memcpy on a non-trivially copyable class object|-Wclass-memaccess|-Wdynamic-class-memaccess -Wnontrivial-memcall|(none)|Close|Clang reports classes with a vtable under -Wdynamic-class-memaccess and other non-trivial classes under -Wnontrivial-memcall.
+MISMATCHED_NEW_DELETE|MEM|Mismatched new/delete forms|-Wmismatched-new-delete|-Wmismatched-new-delete|(none)|Equivalent|
+FREE_NONHEAP_OBJECT|MEM|Freeing an object not allocated on the heap|-Wfree-nonheap-object|-Wfree-nonheap-object|(none)|Equivalent|
+NULL_DEREFERENCE|MEM|Null pointer dereference|-Wnull-dereference|-Wnull-dereference|(none)|Close|MSVC only finds this with /analyze (C6011).
+NONNULL|MEM|Null passed to a nonnull parameter|-Wnonnull|-Wnonnull|(none)|Equivalent|
+POINTER_ARITH|MEM|Arithmetic on void* or function pointers|-Wpointer-arith|-Wpointer-arith|(none)|Equivalent|
+UNTERMINATED_STRING_INIT|MEM|char array too small for the terminating null of its string initializer|-Wunterminated-string-initialization|-Wunterminated-string-initialization|C4295|Equivalent|C only for GCC and Clang (C++ rejects it).
+SIZEOF_ARRAY_ARGUMENT|MEM|sizeof applied to an array function parameter|-Wsizeof-array-argument|-Wsizeof-array-argument|(none)|Equivalent|
+VLA|MEM|Variable-length array used|-Wvla|-Wvla|(none)|Equivalent|MSVC does not support VLAs.
+RETURN_LOCAL_ADDRESS|LIFE|Returning the address of a local variable or temporary|-Wreturn-local-addr|-Wreturn-stack-address|C4172|Equivalent|
+DANGLING|LIFE|Pointer or reference left dangling after the object's lifetime ends|-Wdangling-pointer -Wdangling-reference|-Wdangling|(none)|Partial|MSVC only has /analyze lifetime checks (C26815, C26816).
+NON_VIRTUAL_DTOR|CLASS|Polymorphic class has a non-virtual destructor|-Wnon-virtual-dtor|-Wnon-virtual-dtor|C4265 C5204|Equivalent|
+DELETE_NON_VIRTUAL_DTOR|CLASS|delete through a base pointer whose destructor is non-virtual|-Wdelete-non-virtual-dtor|-Wdelete-non-abstract-non-virtual-dtor -Wdelete-abstract-non-virtual-dtor|C5205|Close|C5205 only covers abstract classes, like Clang's -Wdelete-abstract-non-virtual-dtor.
+DEPRECATED_COPY|CLASS|Implicit copy operations deprecated by a user-declared copy operation or destructor (rule of three)|-Wdeprecated-copy -Wdeprecated-copy-dtor|-Wdeprecated-copy -Wdeprecated-copy-with-dtor|C5267|Close|C5267 covers the user-provided copy operation case.
+DEFAULTED_FUNCTION_DELETED|CLASS|Special member function deleted implicitly|-Wdefaulted-function-deleted|-Wdefaulted-function-deleted|C4623 C4625 C4626 C5024 C5025 C5026 C5027|Partial|GCC and Clang only warn for members explicitly declared "= default". MSVC warns for implicitly declared ones.
+MISSING_OVERRIDE|CLASS|Missing 'override' on an overriding function|-Wsuggest-override|-Wsuggest-override -Winconsistent-missing-override|(none)|Close|
+INACCESSIBLE_BASE|CLASS|Base class inaccessible because of ambiguity|-Winaccessible-base|-Winaccessible-base|C4584|Equivalent|
+MISMATCHED_TAGS|CLASS|class/struct keyword differs between declarations|-Wmismatched-tags|-Wmismatched-tags|C4099|Equivalent|
+NON_POD_VARARGS|CLASS|Non-trivial object passed to a variadic function|-Wconditionally-supported|-Wnon-pod-varargs|C4840|Close|
+REINTERPRET_BASE_CLASS|CLASS|reinterpret_cast between related classes|(none)|-Wreinterpret-base-class|C4946|Equivalent|
+RETURN_TYPE_C_LINKAGE|CLASS|extern "C" function returns a type incompatible with C|(none)|-Wreturn-type-c-linkage|C4190|Equivalent|
+PADDED|ABI|Padding added to a struct or class|-Wpadded|-Wpadded|C4820|Equivalent|Usually very noisy.
+CAST_FUNCTION_TYPE|CAST|Cast between incompatible function types|-Wcast-function-type|-Wcast-function-type -Wcast-function-type-mismatch|C4191|Close|
+POINTER_TO_INT_CAST|CAST|Pointer cast to a smaller integer type|-Wpointer-to-int-cast|-Wpointer-to-int-cast -Wvoid-pointer-to-int-cast|C4311 C4302|Close|GCC's flag is C/Objective-C only.
+INT_TO_POINTER_CAST|CAST|Integer cast to a pointer of a different size|-Wint-to-pointer-cast|-Wint-to-pointer-cast|C4312 C4306|Close|
+OLD_STYLE_CAST|CAST|C-style cast used in C++|-Wold-style-cast|-Wold-style-cast|(none)|Equivalent|
+CAST_QUAL|CAST|Cast removes const/volatile qualifiers|-Wcast-qual|-Wcast-qual|(none)|Equivalent|
+CAST_ALIGN|CAST|Cast increases the required alignment|-Wcast-align -Wcast-align=strict|-Wcast-align|(none)|Close|GCC's -Wcast-align only warns on targets that trap on unaligned access; -Wcast-align=strict (GCC 8) warns on every target, as Clang does.
+INTEGER_OVERFLOW|ARITH|Signed integer overflow in a constant expression|-Woverflow|-Winteger-overflow|C4307|Close|Clang's -Woverflow does nothing.
+SHIFT_COUNT_OVERFLOW|ARITH|Shift count negative, or not less than the type width|-Wshift-count-overflow -Wshift-count-negative|-Wshift-count-overflow -Wshift-count-negative|C4293 C4333|Equivalent|C4333 covers right shifts by too large an amount.
+SHIFT_NEGATIVE_VALUE|ARITH|Left shift of a negative value|-Wshift-negative-value|-Wshift-negative-value|(none)|Equivalent|
+SHIFT_OVERFLOW|ARITH|Left shift overflows|-Wshift-overflow|-Wshift-overflow|(none)|Equivalent|
+DIVISION_BY_ZERO|ARITH|Integer division or modulo by zero|-Wdiv-by-zero|-Wdivision-by-zero|C4723 C4724|Close|Clang accepts -Wdiv-by-zero as a synonym.
+FLOAT_EQUAL|ARITH|Floating-point equality comparison|-Wfloat-equal|-Wfloat-equal|(none)|Equivalent|
+DOUBLE_PROMOTION|ARITH|float implicitly promoted to double|-Wdouble-promotion|-Wdouble-promotion|(none)|Equivalent|
+UNDEFINED_MACRO_IN_IF|PP|Undefined identifier evaluated in #if|-Wundef|-Wundef|C4668|Equivalent|
+MACRO_REDEFINED|PP|Macro redefined|(none)|-Wmacro-redefined|C4005 C5106|Close|GCC always warns and has no option for it.
+BUILTIN_MACRO_REDEFINED|PP|Built-in or reserved macro redefined|-Wbuiltin-macro-redefined|-Wbuiltin-macro-redefined -Wreserved-macro-identifier|C4117 C5308|Close|GCC's flag covers __DATE__, __TIME__, __TIMESTAMP__, __FILE__ and __BASE_FILE__; GCC always warns when __LINE__ is redefined.
+EXTRA_TOKENS|PP|Extra tokens after a preprocessor directive|-Wendif-labels|-Wextra-tokens|C4067|Close|GCC's flag only covers #else and #endif.
+UNKNOWN_PRAGMAS|PP|Unknown #pragma|-Wunknown-pragmas|-Wunknown-pragmas|C4068|Equivalent|
+UNKNOWN_WARNING_OPTION|PP|Unknown warning option in a diagnostic pragma|-Wpragmas|-Wunknown-warning-option|C4619|Close|
+PRAGMA_PACK|PP|#pragma pack state changed by an included header|(none)|-Wpragma-pack|C4103 C5251|Close|
+NESTED_COMMENT|PP|Nested /* or line continuation inside a comment|-Wcomment|-Wcomment|C4010|Close|
+EXPANSION_TO_DEFINED|PP|Macro expansion produces 'defined' in #if|-Wexpansion-to-defined|-Wexpansion-to-defined|C5105|Equivalent|
+WARNING_DIRECTIVE|PP|#warning directive|-Wcpp|-Wcpp|C5295|Equivalent|Clang -Wcpp is a synonym for -W#warnings (the spelling without "#" is easier to pass through build tools).
+TRIGRAPHS|PP|Trigraph found|-Wtrigraphs|-Wtrigraphs|C4837|Equivalent|
+INVALID_TOKEN_PASTE|PP|Token pasting does not form a valid token|(none)|-Winvalid-token-paste|C5103|Close|GCC reports an error. Clang reports an error too, except in Microsoft mode (-fms-extensions, clang-cl), where it is this warning, treated as an error by default.
+EMBEDDED_DIRECTIVE|PP|Preprocessor directive inside macro arguments|(none)|-Wembedded-directive|C5101|Equivalent|
+INVALID_PP_TOKEN|PP|Missing terminating quote character|(none)|-Winvalid-pp-token|C5107|Close|
+UNKNOWN_ESCAPE_SEQUENCE|PP|Unknown character escape sequence|(none)|-Wunknown-escape-sequence|C4129|Equivalent|GCC warns by default and has no option for it.
+INVALID_SOURCE_ENCODING|PP|Invalid UTF-8, or source characters that cannot be represented|-Winvalid-utf8|-Winvalid-utf8 -Winvalid-source-encoding|C4828 C5297|Close|
+BIDI_CHARS|PP|Misleading or unterminated Unicode bidirectional control characters|-Wbidi-chars|(none)|C5255|Close|GCC takes the form -Wbidi-chars=[none|unpaired|any|ucn].
+DATE_TIME|PP|Use of __DATE__ / __TIME__ (non-reproducible builds)|-Wdate-time|-Wdate-time|(none)|Equivalent|
+IMPLICIT_FUNCTION_DECLARATION|DECL|Implicit function declaration (C)|-Wimplicit-function-declaration|-Wimplicit-function-declaration|C4013|Equivalent|GCC 14+ and Clang 16+ make this an error by default.
+IMPLICIT_INT|DECL|Implicit int (missing type specifier)|-Wimplicit-int|-Wimplicit-int|C4431 C4218|Close|
+STRICT_PROTOTYPES|DECL|Function declared without a prototype, as '()' (C)|-Wstrict-prototypes|-Wstrict-prototypes|C4255|Equivalent|
+OLD_STYLE_DEFINITION|DECL|Old-style (K&R) function definition (C)|-Wold-style-definition|-Wdeprecated-non-prototype|C4131|Close|Clang accepts -Wold-style-definition but it does nothing.
+VEXING_PARSE|DECL|Most vexing parse|-Wvexing-parse|-Wvexing-parse|C4930|Close|
+IGNORED_QUALIFIERS|DECL|Qualifier on a return type or function type has no effect|-Wignored-qualifiers|-Wignored-qualifiers|C5266 C4180|Close|
+DUPLICATE_DECL_SPECIFIER|DECL|Duplicate declaration specifier (e.g. const const)|-Wduplicate-decl-specifier|-Wduplicate-decl-specifier|C4114|Equivalent|
+EMPTY_DECLARATION|DECL|Declaration does not declare anything (e.g. typedef without a name)|(none)|-Wmissing-declarations|C4091|Close|Clang's -Wmissing-declarations is not the same warning as GCC's -Wmissing-declarations.
+UNDEFINED_INLINE|DECL|Inline function used but never defined|(none)|-Wundefined-inline|C4506|Equivalent|
+MISSING_PROTOTYPES|DECL|Global function defined without a previous prototype or declaration|-Wmissing-prototypes -Wmissing-declarations|-Wmissing-prototypes|(none)|Close|
+MISSING_VARIABLE_DECLARATIONS|DECL|Global variable defined without a previous extern declaration|-Wmissing-variable-declarations|-Wmissing-variable-declarations|(none)|Equivalent|
+UNKNOWN_ATTRIBUTES|ATTR|Unknown attribute|-Wattributes|-Wunknown-attributes|C5030|Close|
+IGNORED_ATTRIBUTES|ATTR|Attribute ignored, or not allowed in this position|-Wattributes|-Wignored-attributes|C5240 C4869|Close|
+DEPRECATED_DECLARATIONS|DEPR|Use of a declaration marked deprecated|-Wdeprecated-declarations|-Wdeprecated-declarations|C4996 C4995|Equivalent|C4996 also covers Microsoft CRT "unsafe function" deprecations (_CRT_SECURE_NO_WARNINGS).
+DEPRECATED_REGISTER|DEPR|'register' storage class (removed in C++17)|-Wregister|-Wdeprecated-register -Wregister|C5033|Equivalent|
+DEPRECATED_VOLATILE|DEPR|Deprecated uses of volatile (C++20)|-Wvolatile|-Wdeprecated-volatile|C5214 C5215 C5216 C5217|Close|
+DEPRECATED_COMMA_SUBSCRIPT|DEPR|Comma operator in a subscript expression|-Wcomma-subscript|-Wdeprecated-comma-subscript|C5061 C4709|Equivalent|Deprecated in C++20.
+DEPRECATED_ENUM_ENUM_CONVERSION|DEPR|Arithmetic or comparison between different enumeration types (C++20)|-Wdeprecated-enum-enum-conversion|-Wdeprecated-enum-enum-conversion|C5054|Equivalent|
+DEPRECATED_ENUM_FLOAT_CONVERSION|DEPR|Arithmetic between an enumeration and a floating-point type (C++20)|-Wdeprecated-enum-float-conversion|-Wdeprecated-enum-float-conversion|C5055|Equivalent|
+ARRAY_COMPARE|DEPR|Comparison between two arrays (C++20)|-Warray-compare|-Wdeprecated-array-compare -Warray-compare|C5056|Equivalent|
+DEPRECATED_LITERAL_OPERATOR|DEPR|Literal operator declared with a space (operator "" _x)|-Wdeprecated-literal-operator|-Wdeprecated-literal-operator|C5311|Equivalent|
+DEPRECATED_CONSTEXPR_STATIC_DEF|DEPR|Redundant out-of-line definition of a constexpr static data member (C++17)|(none)|-Wdeprecated-redundant-constexpr-static-def|C5041|Equivalent|
+DYNAMIC_EXCEPTION_SPEC|DEPR|Dynamic exception specification (throw(...))|-Wdeprecated|-Wdeprecated-dynamic-exception-spec|C5040|Close|Removed in C++17. GCC reports it under the general -Wdeprecated.
+THROW_IN_NOEXCEPT|EXC|throw inside a noexcept function will always call std::terminate|-Wterminate|-Wexceptions|C4297|Equivalent|
+UNREACHABLE_CATCH|EXC|Exception handler can never be reached (an earlier base-class handler catches it)|-Wexceptions|-Wexceptions|C4286|Equivalent|
+PESSIMIZING_MOVE|MOVE|std::move on a temporary or local object prevents copy elision|-Wpessimizing-move|-Wpessimizing-move|C5263|Close|C5263 only covers temporaries.
+REDUNDANT_MOVE|MOVE|Redundant std::move in a return statement|-Wredundant-move|-Wredundant-move|(none)|Equivalent|
+RANGE_LOOP_COPY|MOVE|Range-based for loop copies each element|-Wrange-loop-construct|-Wrange-loop-construct|(none)|Equivalent|
+SELF_MOVE|MOVE|Object moved to itself|-Wself-move|-Wself-move|(none)|Equivalent|
+INLINE_FAILED|OPT|inline / __forceinline function not inlined|-Winline|(none)|C4714 C4710|Close|Clang accepts -Winline but it does nothing.
+FRAME_LARGER_THAN|MEM|Stack frame larger than a limit|-Wframe-larger-than|-Wframe-larger-than|(none)|Equivalent|GCC takes the form -Wframe-larger-than=<bytes>. MSVC only has /analyze C6262.
+INVALID_SPECIALIZATION|TMPL|Specialization of a template that must not be specialized|-Winvalid-specialization|-Winvalid-specialization|C5278 C5285|Partial|GCC and Clang check templates marked with the no_specializations attribute (libc++ marks its type traits; libstdc++ does not). MSVC warns about specializations that are undefined behaviour (e.g. standard type traits); MSVC 19.52 reports std::is_integral as C5285.
+CTAD_MAYBE_UNSUPPORTED|TMPL|Class template argument deduction on a type with no deduction guides|-Wctad-maybe-unsupported|-Wctad-maybe-unsupported|(none)|Equivalent|
+ZERO_LENGTH_ARRAY|STD|Zero-sized or flexible array member (extension)|-Wpedantic|-Wzero-length-array|C4200|Close|GCC has no dedicated flag; it reports this under -Wpedantic.
+ANONYMOUS_STRUCT|STD|Anonymous (nameless) struct or union (extension)|-Wpedantic|-Wgnu-anonymous-struct -Wnested-anon-types|C4201|Close|GCC has no dedicated flag; it reports this under -Wpedantic.
+EMPTY_TRANSLATION_UNIT|STD|Empty translation unit|-Wpedantic|-Wempty-translation-unit|C4206|Close|GCC has no dedicated flag; it reports this under -Wpedantic.
+EXTRA_SEMI|STD|Extra semicolon|-Wextra-semi|-Wextra-semi|(none)|Equivalent|
+ZERO_AS_NULL_POINTER_CONSTANT|STD|0 or NULL used as a null pointer constant|-Wzero-as-null-pointer-constant|-Wzero-as-null-pointer-constant|(none)|Equivalent|

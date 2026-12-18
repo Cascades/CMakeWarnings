@@ -1,0 +1,6 @@
+# Keep LF line endings on every platform, whatever core.autocrlf says: the test cases
+# were checked byte for byte, and the reported lines and offsets depend on them.
+* text=auto eol=lf
+
+# Invalid UTF-8 on purpose: never convert it.
+tests/cases/INVALID_SOURCE_ENCODING.c -text
